@@ -677,10 +677,12 @@ const Navigation = () => {
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">Puoi comunque entrare dal sito con il browser, ma le funzionalità delle notifiche non sono complete come nella web app installata.</p>
                   <div className="mt-4 flex flex-col gap-2">
                     <a
-                      href={SITE_CONFIG.reservedAreaUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setReservedChoiceOpen(false)}
+                      href="/versamenti#donazioni"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setReservedChoiceOpen(false);
+                        scrollToSection('donazioni');
+                      }}
                       className="inline-flex items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-800"
                     >
                       Accedi / Login
