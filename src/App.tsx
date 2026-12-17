@@ -385,11 +385,11 @@ function KoreaRatesSection() {
                 </div>
               </div>
 
-              <div className="mt-6 overflow-hidden rounded-3xl border border-white/10 bg-white shadow-2xl">
-                <div className="grid grid-cols-[72px_1fr_auto] items-center gap-3 border-b border-slate-200 bg-slate-100 px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-slate-500 sm:grid-cols-[90px_1fr_180px] sm:px-6">
+              <div className="v131-rates-list mt-6 overflow-hidden rounded-3xl border border-white/10 bg-white shadow-2xl">
+                <div className="v131-rates-table-head grid grid-cols-[72px_1fr_auto] items-center gap-3 border-b border-slate-200 bg-slate-100 px-4 py-3 text-xs font-extrabold uppercase tracking-wide text-slate-500 sm:grid-cols-[90px_1fr_180px] sm:px-6">
                   <span>Rata</span><span>Scadenza</span><span className="text-right">Importo</span>
                 </div>
-                <div className="divide-y divide-slate-200">
+                <div className="v131-rates-rows divide-y divide-slate-200">
                   {installments.map((rata) => {
                     const dueDate = parseItalianRateDate(rata.scadenza);
                     const expired = Boolean(rata.definita && dueDate && dueDate < today);
@@ -409,29 +409,29 @@ function KoreaRatesSection() {
                           ? 'bg-slate-950 text-white'
                           : 'bg-sky-700 text-white';
                     return (
-                      <div key={`${rata.numero}-${rata.scadenza}`} className={`grid grid-cols-[72px_1fr_auto] items-center gap-3 px-4 py-4 sm:grid-cols-[90px_1fr_180px] sm:px-6 ${rowStyle} ${current ? 'animate-pulse' : ''}`}>
-                        <span className={`inline-flex h-10 w-14 items-center justify-center rounded-xl text-sm font-extrabold ${numberStyle}`}>{rata.numero}</span>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-extrabold text-slate-950">{rata.titolo || `Rata ${rata.numero}`}</p>
-                            {current ? <span className="rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-slate-950">Rata in corso</span> : null}
-                            {expired ? <span className="rounded-full bg-red-700 px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-white">Scaduta</span> : null}
+                      <div key={`${rata.numero}-${rata.scadenza}`} className={`v131-rate-row grid grid-cols-[72px_1fr_auto] items-center gap-3 px-4 py-4 sm:grid-cols-[90px_1fr_180px] sm:px-6 ${rowStyle} ${current ? 'animate-pulse' : ''}`}>
+                        <span className={`v131-rate-number inline-flex h-10 w-14 items-center justify-center rounded-xl text-sm font-extrabold ${numberStyle}`}>{rata.numero}</span>
+                        <div className="v131-rate-details">
+                          <div className="v131-rate-heading flex flex-wrap items-center gap-2">
+                            <p className="v131-rate-title font-extrabold text-slate-950">{rata.titolo || `Rata ${rata.numero}`}</p>
+                            {current ? <span className="v131-rate-status rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-slate-950">Rata in corso</span> : null}
+                            {expired ? <span className="v131-rate-status rounded-full bg-red-700 px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-white">Scaduta</span> : null}
                           </div>
-                          <p className={`mt-0.5 text-sm ${expired ? 'font-bold text-red-800' : current ? 'font-bold text-amber-900' : 'text-slate-600'}`}>{rata.scadenza}</p>
-                          {expired ? <p className="mt-1 text-xs font-bold text-red-700">Se non ancora saldata, resta dovuta e deve essere versata.</p> : null}
+                          <p className={`v131-rate-date mt-0.5 text-sm ${expired ? 'font-bold text-red-800' : current ? 'font-bold text-amber-900' : 'text-slate-600'}`}>{rata.scadenza}</p>
+                          {expired ? <p className="v131-rate-note mt-1 text-xs font-bold text-red-700">Se non ancora saldata, resta dovuta e deve essere versata.</p> : null}
                           {rata.numero === 1 ? (
                             <button
                               type="button"
                               onClick={() => setFirstRateInfoOpen(true)}
                               aria-haspopup="dialog"
                               aria-expanded={firstRateInfoOpen}
-                              className="mt-3 inline-flex cursor-pointer items-center justify-center rounded-lg bg-red-700 px-3 py-1.5 text-[11px] font-black uppercase tracking-wide text-white shadow-sm transition hover:bg-red-800 sm:text-xs"
+                              className="v131-rate-info mt-3 inline-flex cursor-pointer items-center justify-center rounded-lg bg-red-700 px-3 py-1.5 text-[11px] font-black uppercase tracking-wide text-white shadow-sm transition hover:bg-red-800 sm:text-xs"
                             >
                               INFO
                             </button>
-                          ) : rata.descrizione ? <p className="mt-1 text-xs text-slate-500">{rata.descrizione}</p> : null}
+                          ) : rata.descrizione ? <p className="v131-rate-note mt-1 text-xs text-slate-500">{rata.descrizione}</p> : null}
                         </div>
-                        <div className="text-right">
+                        <div className="v131-rate-amount text-right">
                           <span className={`inline-flex rounded-full px-3 py-1.5 text-sm font-extrabold ${current ? 'bg-amber-500 text-slate-950' : expired ? 'bg-red-100 text-red-900' : rata.definita ? 'bg-amber-100 text-amber-950' : 'bg-sky-100 text-sky-900'}`}>
                             {rata.definita ? formatEuro(Number(rata.importo || 0)) : 'Da definire'}
                           </span>
@@ -1956,9 +1956,12 @@ function App() {
             </p>
           </div>
         </div>
+        <div className="v131-hero-actions">
+          <div id="v131-mobile-news-slot" className="v131-mobile-news-slot" />
         <button type="button" className="hero-scroll-cue v122-scroll-cue" onClick={()=>document.getElementById('giorni-alla-partenza')?.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}>
           <span>Scorri per scoprire tutte le sezioni</span><ChevronDown className="h-6 w-6" aria-hidden="true" />
         </button>
+        </div>
       </section>
 
       <section id="giorni-alla-partenza" data-page="home" className="page-section content-section section-countdown py-20 bg-black">

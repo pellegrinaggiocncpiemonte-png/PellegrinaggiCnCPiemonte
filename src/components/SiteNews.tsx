@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Bell, ChevronRight, X } from 'lucide-react';
 import { navigateToSection, SECTION_PAGE } from '../config/sitePages';
 
@@ -61,8 +62,11 @@ export default function SiteNews() {
   }
   useEffect(() => { if (!open) return; const handler = (e: KeyboardEvent) => {if(e.key==='Escape') dismiss();}; window.addEventListener('keydown',handler); return () => window.removeEventListener('keydown',handler); }, [open, seen, manual, notices]);
   if (!ready || notices.length===0) return null;
+  const mobileSlot = document.getElementById('v131-mobile-news-slot');
+  const newsButton = (className: string) => <button className={className} type="button" onClick={()=>setManual(true)} aria-label="Rileggi gli ultimi aggiornamenti"><Bell size={19} aria-hidden="true"/> <span>Ultimi aggiornamenti</span></button>;
   return <>
-    <button className="v122-news-bell" type="button" onClick={()=>setManual(true)} aria-label="Rileggi gli ultimi aggiornamenti"><Bell size={19}/> <span>Ultimi aggiornamenti</span></button>
+    {newsButton('v122-news-bell v131-news-desktop')}
+    {mobileSlot && createPortal(newsButton('v122-news-bell v131-news-mobile'), mobileSlot)}
     {open && <div className="v122-news-layer" onClick={dismiss}>
       <section role="dialog" aria-modal="true" aria-labelledby="v122-news-title" className="v122-news-panel v126-news-compact" onClick={e=>e.stopPropagation()}>
         <header><h2 id="v122-news-title"><Bell size={18} aria-hidden="true"/> Ultimi aggiornamenti</h2><button autoFocus type="button" onClick={dismiss} aria-label="Chiudi aggiornamenti"><X size={21}/></button></header>

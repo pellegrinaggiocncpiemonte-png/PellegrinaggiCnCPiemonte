@@ -5584,3 +5584,111 @@ option {
 .v126-news-footer.v129-news-footer{margin-top:7px;}
 @media(max-width:767px){.v122-news-panel.v126-news-compact{width:min(100%,392px);padding:10px;}.v126-news-copy strong{font-size:.85rem;}.v126-news-summary{font-size:.7rem;}}
 @media(max-height:740px){.v122-news-panel.v126-news-compact{padding:9px 10px;}.v126-news-list{gap:4px;}.v126-news-row{padding:6px 7px;}.v126-news-copy strong{font-size:.83rem;}.v126-news-summary{font-size:.68rem;line-height:1.16;}}
+
+/* V131 — correzioni esclusivamente mobile: Home, disponibilità e rate. */
+.v131-hero-actions {display:contents;}
+.v131-mobile-news-slot {display:none;}
+@media (max-width:767px) {
+  /* I pulsanti sono nel flusso della Home, non più sovrapposti ai widget fissi. */
+  .site-page-home #home {
+    flex-direction:column;
+    justify-content:space-between;
+    padding-block: max(86px,calc(env(safe-area-inset-top) + 72px)) calc(88px + env(safe-area-inset-bottom));
+    min-height:100svh;
+    gap:12px;
+  }
+  .site-page-home #home .hero-copy {
+    flex:1 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
+  }
+  .v131-hero-actions {
+    position:relative;
+    z-index:11;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+    width:min(100%,360px);
+    padding-inline:12px;
+    flex-shrink:0;
+  }
+  .v131-mobile-news-slot {display:flex;justify-content:center;width:100%;}
+  .v131-mobile-news-slot:empty {display:none;}
+  .v122-news-bell.v131-news-desktop {display:none;}
+  .v122-news-bell.v131-news-mobile {
+    position:static;
+    transform:none;
+    justify-content:center;
+    gap:8px;
+    min-height:44px;
+    max-width:100%;
+    padding:9px 16px;
+    font-size:.86rem;
+    line-height:1.25;
+    text-align:center;
+  }
+  .site-page-home #home .hero-scroll-cue.v122-scroll-cue {
+    position:static;
+    transform:none;
+    width:max-content;
+    max-width:100%;
+    padding:9px 13px;
+    min-height:48px;
+    font-size:.68rem;
+    line-height:1.25;
+    text-align:center;
+  }
+  /* La testata usa una riga per logo e titolo e una distinta per il badge. */
+  .v123-availability-head {
+    display:grid;
+    grid-template-columns:52px minmax(0,1fr);
+    gap:8px 12px;
+    align-items:center;
+  }
+  .v123-availability-head img {width:52px;height:52px;}
+  .v123-availability-head > div {min-width:0;}
+  .v123-availability-head small {display:block;line-height:1.35;font-size:.68rem;letter-spacing:.045em;}
+  .v123-availability-head h2 {margin-top:3px;font-size:clamp(1.2rem,5vw,1.55rem);line-height:1.2;overflow-wrap:break-word;}
+  .v123-availability-head .v123-live {grid-column:1/-1;justify-self:start;max-width:100%;font-size:.75rem;line-height:1.3;}
+  /* Una scheda compatta per rata: prima riga numero, titolo e importo;
+     seconda riga scadenza e stato; descrizioni sull'intera larghezza. */
+  #rate-pellegrinaggio .v131-rates-list {
+    overflow:visible;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  #rate-pellegrinaggio .v131-rates-table-head {display:none;}
+  #rate-pellegrinaggio .v131-rates-rows {display:grid;gap:12px;}
+  #rate-pellegrinaggio .v131-rates-rows > .v131-rate-row {
+    display:grid;
+    grid-template-columns:34px minmax(0,1fr) auto;
+    gap:9px 8px;
+    align-items:center;
+    border:1px solid #dfe4eb;
+    border-radius:16px;
+    padding:13px 12px 13px 15px;
+    min-width:0;
+    overflow:hidden;
+  }
+  #rate-pellegrinaggio .v131-rate-details,
+  #rate-pellegrinaggio .v131-rate-heading {display:contents;}
+  #rate-pellegrinaggio .v131-rate-number {grid-column:1;grid-row:1;width:34px;height:34px;border-radius:9px;font-size:.9rem;}
+  #rate-pellegrinaggio .v131-rate-title {grid-column:2;grid-row:1;min-width:0;font-size:1rem;line-height:1.25;overflow-wrap:break-word;}
+  #rate-pellegrinaggio .v131-rate-amount {grid-column:3;grid-row:1;min-width:0;}
+  #rate-pellegrinaggio .v131-rate-amount span {white-space:nowrap;font-size:.86rem;padding:6px 9px;}
+  #rate-pellegrinaggio .v131-rate-date {grid-column:1/3;grid-row:2;margin:0;font-size:.91rem;line-height:1.35;overflow-wrap:anywhere;}
+  #rate-pellegrinaggio .v131-rate-status {grid-column:3;grid-row:2;justify-self:end;white-space:nowrap;font-size:.62rem;line-height:1.25;padding:5px 8px;}
+  #rate-pellegrinaggio .v131-rate-note {grid-column:1/-1;margin:0;font-size:.81rem;line-height:1.45;overflow-wrap:break-word;}
+  #rate-pellegrinaggio .v131-rate-info {grid-column:1/-1;justify-self:end;margin:0;min-height:36px;padding:7px 17px;font-size:.75rem;}
+  #rate-pellegrinaggio .v131-rate-row.animate-pulse {border-color:#f59e0b;}
+}
+@media (max-width:359px) {
+  #rate-pellegrinaggio .v131-rate-row {column-gap:6px;}
+  #rate-pellegrinaggio .v131-rate-amount span {font-size:.8rem;padding-inline:7px;}
+  #rate-pellegrinaggio .v131-rate-title {font-size:.92rem;}
+}
