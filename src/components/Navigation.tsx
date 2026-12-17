@@ -1,7 +1,7 @@
 import { Mail, Phone, Menu, X, MessageCircle, ExternalLink, ChevronDown, Smartphone, Home } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { QUICK_ACTIONS, SITE_CONFIG } from '../config/siteConfig';
-import { getSitePageFromPath, navigateToSection, SECTION_PAGE } from '../config/sitePages';
+import { getSitePageFromPath, getSiteRoute, navigateToSection, SECTION_PAGE } from '../config/sitePages';
 
 type StatusBadge = 'updated' | 'new';
 type NavItem = { id: string; label: string; href?: string; children?: NavItem[]; badge?: StatusBadge };
@@ -38,6 +38,7 @@ const Navigation = () => {
         type: 'dropdown',
         items: [
           { id: 'gmg-2027-iscrizione', label: 'Iscrizione gruppo Piemonte e Svizzera' },
+          { id: 'posti-lista-attesa', label: 'Posti e lista d’attesa', badge: 'new' },
           { id: 'invito-santo-padre', label: 'Invito del Santo Padre', badge: 'new' },
           { id: 'wyd-seul', label: 'GMG Seoul 2027' },
           { id: 'incontro-vocazionale', label: 'Incontro vocazionale · 9 agosto', badge: 'new' },
@@ -49,9 +50,10 @@ const Navigation = () => {
         label: 'Passaporti e visti',
         type: 'dropdown',
         items: [
-          { id: 'passaporti', label: 'Avvisi passaporto' },
+          { id: 'passaporti', label: 'Avvisi passaporto', badge: 'updated' },
           { id: 'visti-passaporti', label: 'Visti e richiesta passaporto' },
         ],
+        badge: 'updated',
       },
       {
         id: 'media',
@@ -67,8 +69,8 @@ const Navigation = () => {
         label: 'Rate',
         type: 'dropdown',
         items: [
-          { id: 'donazioni', label: 'Versamenti', badge: 'updated' },
-          { id: 'rate-pellegrinaggio', label: 'Rateizzo', badge: 'updated' },
+          { id: 'donazioni', label: 'Versamenti e donazioni', badge: 'updated' },
+          { id: 'rate-pellegrinaggio', label: 'Rate e calendario', badge: 'updated' },
         ],
         badge: 'updated',
       },
@@ -79,9 +81,9 @@ const Navigation = () => {
 
   useEffect(() => {
     const syncLocation = () => {
-      const hash = window.location.hash.replace('#', '');
+      const hash = getSiteRoute().sectionId;
       if (hash) {
-        setActiveSection(hash);
+        setActiveSection(hash === 'prima-accesso' ? 'donazioni' : hash);
         return;
       }
       const page = getSitePageFromPath();
@@ -91,9 +93,11 @@ const Navigation = () => {
 
     syncLocation();
     window.addEventListener('popstate', syncLocation);
+    window.addEventListener('hashchange', syncLocation);
     window.addEventListener('site-route-change', syncLocation as EventListener);
     return () => {
       window.removeEventListener('popstate', syncLocation);
+      window.removeEventListener('hashchange', syncLocation);
       window.removeEventListener('site-route-change', syncLocation as EventListener);
     };
   }, []);
@@ -193,11 +197,6 @@ const Navigation = () => {
     setOpenDropdown(null);
     setOpenSubmenu(null);
 
-    if (id === 'donazioni') {
-      window.setTimeout(() => {
-        window.dispatchEvent(new CustomEvent('payment-instructions:open'));
-      }, 420);
-    }
   };
 
 
@@ -677,11 +676,11 @@ const Navigation = () => {
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">Puoi comunque entrare dal sito con il browser, ma le funzionalità delle notifiche non sono complete come nella web app installata.</p>
                   <div className="mt-4 flex flex-col gap-2">
                     <a
-                      href="/versamenti#donazioni"
+                      href="/versamenti#prima-accesso"
                       onClick={(event) => {
                         event.preventDefault();
                         setReservedChoiceOpen(false);
-                        scrollToSection('donazioni');
+                        scrollToSection('prima-accesso');
                       }}
                       className="inline-flex items-center justify-center rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-800"
                     >

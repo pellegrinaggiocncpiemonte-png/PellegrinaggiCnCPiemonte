@@ -1,0 +1,36 @@
+[
+  {
+    "id": "passaporti-stato-v127-20261217",
+    "active": true,
+    "priority": true,
+    "kind": "Aggiornamento importante",
+    "section": "passaporti",
+    "title": "Passaporto: aggiorna subito lo stato",
+    "description": "Dati definitivi entro il 15/04/2027.",
+    "ends": "2027-04-15"
+  },
+  {
+    "id": "canti-v121-20261217",
+    "active": true,
+    "kind": "Sezione aggiornata",
+    "section": "canti-in-coreano",
+    "title": "Canti Korea 2027",
+    "description": "24 canti, di cui 15 nuovi: audio, spartiti e materiali."
+  },
+  {
+    "id": "rate-calendario-v123",
+    "active": true,
+    "kind": "Sezione aggiornata",
+    "section": "rate-pellegrinaggio",
+    "title": "Rate e calendario",
+    "description": "Piano rate attivo: importi, scadenze e calendario."
+  },
+  {
+    "id": "posti-lista-attesa-v123",
+    "active": true,
+    "kind": "Nuova sezione",
+    "section": "posti-lista-attesa",
+    "title": "Posti e lista d’attesa",
+    "description": "Disponibilità dei posti e richiesta lista d’attesa."
+  }
+]

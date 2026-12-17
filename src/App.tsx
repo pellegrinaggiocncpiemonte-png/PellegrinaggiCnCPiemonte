@@ -1,6 +1,7 @@
 import Navigation from './components/Navigation';
-import { AlertCircle, ArrowRight, Bell, CheckCircle2, ChevronDown, ChevronRight, Clock3, ExternalLink, FileCheck2, FileText, HeartHandshake, KeyRound, Landmark, Loader2, Play, Search, Smartphone, UploadCloud, UserRound, X } from 'lucide-react';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import SiteNews from './components/SiteNews';
+import { AlertCircle, ArrowRight, Bell, CalendarDays, UsersRound, CheckCircle2, ChevronDown, ChevronRight, Clock3, ExternalLink, FileCheck2, FileText, HeartHandshake, KeyRound, Landmark, Loader2, Play, Search, Smartphone, UploadCloud, UserRound, X } from 'lucide-react';
+import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import FlipCountdown from './components/FlipCountdown';
 import { SITE_CONFIG } from './config/siteConfig';
@@ -9,7 +10,7 @@ import VisitCounterBadge from './components/VisitCounterBadge';
 import FloatingAssistance from './components/FloatingAssistance';
 import SiteMotion from './components/SiteMotion';
 import PageIntro from './components/PageIntro';
-import { getSitePageFromPath, navigateToSection, SitePage } from './config/sitePages';
+import { getSiteRoute, navigateToSection } from './config/sitePages';
 
 type KoreanSong = {
   id: number;
@@ -495,22 +496,18 @@ function KoreaRatesSection() {
   );
 }
 
-function SeoulAvailabilityFloating({ page }: { page: SitePage }) {
+function SeoulAvailabilitySection() {
   const cachedAvailabilityRef = useRef<SeoulAvailability | null>(readCachedSeoulAvailability());
   const [data, setData] = useState<SeoulAvailability | null>(cachedAvailabilityRef.current);
   const [loading, setLoading] = useState(!cachedAvailabilityRef.current);
   const [failed, setFailed] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
   const [waitlistDetailsOpen, setWaitlistDetailsOpen] = useState(false);
   const [waitlistRequestOpen, setWaitlistRequestOpen] = useState(false);
   const [waitlistRequestForm, setWaitlistRequestForm] = useState<PublicWaitlistFormState>(EMPTY_PUBLIC_WAITLIST_FORM);
   const [waitlistRequestSubmitting, setWaitlistRequestSubmitting] = useState(false);
   const [waitlistRequestError, setWaitlistRequestError] = useState('');
   const [waitlistRequestResult, setWaitlistRequestResult] = useState<PublicWaitlistRequestResult | null>(null);
-  const [manualPosition, setManualPosition] = useState<{ x: number; y: number } | null>(null);
   const [registrationRemainingMs, setRegistrationRemainingMs] = useState(getSeoulRegistrationRemainingMs());
-  const dragStateRef = useRef<{ pointerId: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
-  const suppressClickRef = useRef(false);
 
   useEffect(() => {
     let refreshTimer: number | undefined;
@@ -667,24 +664,18 @@ function SeoulAvailabilityFloating({ page }: { page: SitePage }) {
   }, []);
 
   useEffect(() => {
-    if (!isOpen && !waitlistDetailsOpen && !waitlistRequestOpen) return;
+    if (!waitlistDetailsOpen && !waitlistRequestOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (waitlistRequestOpen && !waitlistRequestSubmitting) {
         setWaitlistRequestOpen(false);
       } else if (waitlistDetailsOpen) {
         setWaitlistDetailsOpen(false);
-      } else {
-        setIsOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, waitlistDetailsOpen, waitlistRequestOpen, waitlistRequestSubmitting]);
-
-  useEffect(() => {
-    setManualPosition(null);
-  }, [page]);
+  }, [waitlistDetailsOpen, waitlistRequestOpen, waitlistRequestSubmitting]);
 
   const openPublicWaitlistRequest = () => {
     setWaitlistRequestForm(EMPTY_PUBLIC_WAITLIST_FORM);
@@ -775,42 +766,6 @@ function SeoulAvailabilityFloating({ page }: { page: SitePage }) {
     }
   };
 
-  const handleTriggerPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    dragStateRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      left: rect.left,
-      top: rect.top,
-      moved: false,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const handleTriggerPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
-    const drag = dragStateRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-    drag.moved = true;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const margin = 8;
-    const x = Math.min(Math.max(margin, drag.left + dx), Math.max(margin, window.innerWidth - rect.width - margin));
-    const y = Math.min(Math.max(margin, drag.top + dy), Math.max(margin, window.innerHeight - rect.height - margin));
-    setManualPosition({ x, y });
-  };
-
-  const handleTriggerPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
-    const drag = dragStateRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    suppressClickRef.current = drag.moved;
-    dragStateRef.current = null;
-    try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* no-op */ }
-  };
-
   const total = data ? Math.max(0, Number(data.totalePosti) || 0) : 0;
   const remaining = data ? Math.max(0, Number(data.postiRimanenti) || 0) : 0;
   const occupied = Math.max(0, total - remaining);
@@ -821,166 +776,33 @@ function SeoulAvailabilityFloating({ page }: { page: SitePage }) {
 
   return (
     <>
-      <div
-        role="button"
-        tabIndex={0}
-        className={`seoul-floating-trigger seoul-floating-trigger--${page} ${manualPosition ? 'is-manually-positioned' : ''} ${soldOut ? 'is-sold-out' : ''}`}
-        style={manualPosition ? { left: manualPosition.x, top: manualPosition.y, right: 'auto', bottom: 'auto', transform: 'none' } : undefined}
-        onPointerDown={handleTriggerPointerDown}
-        onPointerMove={handleTriggerPointerMove}
-        onPointerUp={handleTriggerPointerUp}
-        onPointerCancel={handleTriggerPointerUp}
-        onClick={() => {
-          if (suppressClickRef.current) {
-            suppressClickRef.current = false;
-            return;
-          }
-          setIsOpen(true);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            setIsOpen(true);
-          }
-        }}
-        aria-label={data ? `Apri disponibilità posti: ${remaining} posti rimasti` : 'Apri disponibilità posti Korea 2027'}
-        title="Posti Korea 2027 – clicca per aprire il riepilogo completo. Puoi anche trascinare il riquadro."
-      >
-        <span className="seoul-floating-trigger-main">
-          <img src="/images/widget-jmj-logo-rounded.jpg" alt="" aria-hidden="true" className="seoul-floating-logo-mark" />
-          <span className="seoul-floating-trigger-copy">
-            <small>Piemonte · Svizzera</small>
-            <strong>{soldOut ? 'POSTI ESAURITI' : 'Posti rimasti'}</strong>
-          </span>
-          <span className="seoul-floating-trigger-count" aria-live="polite">
-            {loading && !data ? <span className="seoul-posti-spinner" aria-hidden="true" /> : data ? (soldOut ? total : remaining) : '—'}
-          </span>
-        </span>
-        <span className={`seoul-floating-trigger-deadline ${registrationsClosed ? 'is-expired' : ''}`}>
-          <span className="seoul-floating-trigger-deadline-label">Chiusura iscrizioni: 30/10/2026 · 23:59</span>
-          <strong>{compactCountdown}</strong>
-        </span>
-        {soldOut ? (
-          <button
-            type="button"
-            className="seoul-floating-trigger-waitlist"
-            onPointerDown={(event) => event.stopPropagation()}
-            onPointerMove={(event) => event.stopPropagation()}
-            onPointerUp={(event) => event.stopPropagation()}
-            onClick={(event) => {
-              event.stopPropagation();
-              setWaitlistDetailsOpen(true);
-            }}
-            aria-haspopup="dialog"
-            aria-label="Apri direttamente le informazioni sulla lista d'attesa"
-          >
-            <span aria-hidden="true" className="seoul-floating-trigger-waitlist-icon">ℹ️</span>
-            <span className="seoul-floating-trigger-waitlist-copy">
-              <strong>Vuoi partecipare se si libera un posto?</strong>
-              <span className="seoul-floating-trigger-waitlist-action">Info e richiesta lista d'attesa</span>
-            </span>
-          </button>
-        ) : null}
-      </div>
-
-      {isOpen ? (
-        <div className="seoul-floating-layer" role="dialog" aria-modal="true" aria-label="Disponibilità posti pellegrinaggio Korea 2027">
-          <button
-            type="button"
-            className="seoul-floating-backdrop"
-            onClick={() => setIsOpen(false)}
-            aria-label="Chiudi disponibilità posti"
-          />
-
-          <section className={`seoul-floating-panel seoul-floating-panel--${page} ${soldOut ? 'is-sold-out' : ''}`}>
-            <button
-              type="button"
-              className="seoul-floating-close"
-              onClick={() => setIsOpen(false)}
-              aria-label="Chiudi"
-            >
-              <X size={20} />
-            </button>
-
-            <div className="seoul-floating-panel-head">
-              <div className="seoul-floating-brand">
-                <img src="/images/widget-jmj-logo-rounded.jpg" alt="Logo JMJ del widget posti rimasti" className="seoul-floating-brand-mark" />
-                <div>
-                  <p>Posti Korea 2027</p>
-                  <span>Pellegrinaggio Piemonte e Svizzera</span>
-                </div>
-              </div>
-              <div className={`seoul-floating-live ${soldOut ? 'is-sold-out' : ''}`}><span /> {soldOut ? 'Posti esauriti' : 'Disponibilità aggiornata'}</div>
+      <section id="posti-lista-attesa" data-page="posti" className="page-section v123-availability">
+        <div className="v123-availability-inner">
+          <div className="v123-availability-card">
+            <div className="v123-availability-head">
+              <img src="/images/widget-jmj-logo-rounded.jpg" alt="Logo JMJ" />
+              <div><small>KOREA 2027 · PIEMONTE E SVIZZERA</small><h2>{soldOut ? 'Posti esauriti' : data ? 'Disponibilità posti' : 'Disponibilità in aggiornamento'}</h2></div>
+              <span className={`v123-live ${soldOut ? 'is-sold-out' : ''}`}>{loading && !data ? 'Caricamento…' : failed ? 'Dati in aggiornamento' : data ? 'Disponibilità aggiornata' : 'In attesa dei dati'}</span>
             </div>
-
-            {failed && !data ? (
-              <div className="seoul-floating-error" role="status">
-                Disponibilità momentaneamente non leggibile. Il sistema riproverà automaticamente.
-              </div>
-            ) : (
-              <div className={`seoul-floating-main ${soldOut ? 'is-sold-out' : ''}`} aria-live="polite">
-                <div className="seoul-floating-remaining">
-                  {soldOut ? (
-                    <div className="seoul-floating-soldout-copy">
-                      <strong><span>POSTI</span><span>ESAURITI</span></strong>
-                      <span>0 posti rimasti</span>
-                    </div>
-                  ) : (
-                    <>
-                      <strong>{data ? remaining : '—'}</strong>
-                      <span>posti rimasti</span>
-                    </>
-                  )}
-                </div>
-                <div className="seoul-floating-stat">
-                  <strong>{data ? occupied : '—'}</strong>
-                  <span>occupati</span>
-                </div>
-                <div className="seoul-floating-stat">
-                  <strong>{data ? total : '—'}</strong>
-                  <span>totali</span>
-                </div>
-              </div>
-            )}
-
-            <div className={`seoul-floating-progress ${soldOut ? 'is-sold-out' : ''}`} aria-hidden="true">
-              <span style={{ width: `${soldOut ? 100 : percentage}%` }} />
+            {failed && !data && <p role="status" className="v123-availability-note">Disponibilità momentaneamente non leggibile. Il sistema riproverà automaticamente.</p>}
+            {failed && data && <p role="status" className="v123-availability-note">Ultimi dati disponibili: il sistema sta riprovando il collegamento.</p>}
+            <div className="v123-availability-stats" aria-live="polite">
+              <div className={soldOut ? 'v123-stat sold-out' : 'v123-stat'}><strong>{data ? remaining : '—'}</strong><span>Posti rimasti</span></div>
+              <div className="v123-stat"><strong>{data ? occupied : '—'}</strong><span>Occupati</span></div>
+              <div className="v123-stat"><strong>{data ? total : '—'}</strong><span>Posti totali</span></div>
             </div>
-            {data ? (
-              <div className="seoul-floating-progress-copy">
-                <span>{occupied} occupati</span>
-                <span>{remaining} disponibili</span>
-              </div>
-            ) : null}
-
-            <div className={`seoul-floating-deadline-card ${registrationsClosed ? 'is-expired' : ''}`}>
-              <div className="seoul-floating-deadline-grid">
-                <div className="seoul-floating-deadline-col seoul-floating-deadline-col--event">
-                  <span className="seoul-floating-deadline-chip"><Clock3 size={15} /> Chiusura iscrizioni</span>
-                  <span className="seoul-floating-deadline-date">30/10/2026 · 23:59</span>
-                </div>
-                <div className="seoul-floating-deadline-divider" aria-hidden="true" />
-                <div className="seoul-floating-deadline-col seoul-floating-deadline-col--countdown">
-                  <span className="seoul-floating-deadline-title">Countdown</span>
-                  <strong>{registrationsClosed ? 'ISCRIZIONI CHIUSE' : formatSeoulCountdown(registrationRemainingMs, 'compact')}</strong>
-                </div>
-              </div>
-            </div>
-
-            {soldOut ? (
-              <button
-                type="button"
-                className="seoul-floating-waitlist-link"
-                onClick={() => setWaitlistDetailsOpen(true)}
-                aria-haspopup="dialog"
-              >
-                <span>ℹ️ Se si liberasse un posto, vorresti partecipare?</span>
-                <strong>Informazioni e richiesta lista d'attesa</strong>
-              </button>
-            ) : null}
-          </section>
+            <div className="v123-availability-progress" aria-hidden="true"><span style={{width: `${percentage}%`}}/></div>
+            <div className="v123-deadline"><Clock3 size={22}/><div><small>Chiusura iscrizioni: 30/10/2026 · 23:59</small><strong>{compactCountdown}</strong></div></div>
+            {soldOut && <div className="v123-waitlist-cta"><h3>Vuoi partecipare se si libera un posto?</h3><p>Puoi chiedere l’inserimento in lista d’attesa.</p><button type="button" onClick={()=>setWaitlistDetailsOpen(true)} aria-haspopup="dialog">Info e richiesta lista d’attesa <ArrowRight size={20}/></button></div>}
+          </div>
+          <aside className="v123-availability-card v123-waitlist-summary"><h3>Come funziona la lista d’attesa</h3>
+            <article><Clock3 size={24}/><div><strong>Se si libera un posto</strong><p>Il sistema può proporlo secondo l’ordine e la gestione previsti.</p></div></article>
+            <article><Landmark size={24}/><div><strong>Quando viene proposto</strong><p>Il posto è temporaneamente riservato. Per accettarlo occorre allinearsi alle quote maturate fino a quel momento, comprese quelle scadute.</p></div></article>
+            <article><FileCheck2 size={24}/><div><strong>Se la proposta decade</strong><p>In caso di rifiuto, revoca o scadenza senza conferma, il posto può essere proposto al successivo avente diritto.</p></div></article>
+            <p className="v123-availability-note">La lista d’attesa non garantisce un posto e non costituisce iscrizione al pellegrinaggio.</p>
+          </aside>
         </div>
-      ) : null}
+      </section>
 
       {waitlistDetailsOpen ? (
         <div className="seoul-waitlist-details-layer" role="dialog" aria-modal="true" aria-label="Informazioni lista d'attesa Korea 2027">
@@ -1455,6 +1277,8 @@ type PilgrimageSong = {
   audioSrc: string;
   textPdfSrc: string;
   textImageSrc: string;
+  extraTextImageSrc?: string;
+  pronunciationLocalSrc?: string;
   officialMaterialTitle: string;
 };
 
@@ -1513,6 +1337,7 @@ const PILGRIMAGE_SONGS: PilgrimageSong[] = [
     audioSrc: 'https://wyd2027way.com/canto/2/file/4?download=true',
     textPdfSrc: 'https://wyd2027way.com/canto/2/file/5?download=true',
     textImageSrc: 'https://wyd2027way.com/canto/2/file/6?download=true',
+    pronunciationLocalSrc: '/canti/pronuncia/per-amore-dei-miei-fratelli.pdf',
     officialMaterialTitle: 'Per amore dei miei fratelli',
   },
   {
@@ -1523,6 +1348,7 @@ const PILGRIMAGE_SONGS: PilgrimageSong[] = [
     audioSrc: 'https://wyd2027way.com/canto/3/file/7?download=true',
     textPdfSrc: 'https://wyd2027way.com/canto/3/file/8?download=true',
     textImageSrc: 'https://wyd2027way.com/canto/3/file/9?download=true',
+    pronunciationLocalSrc: '/canti/pronuncia/andate-e-annunciate.pdf',
     officialMaterialTitle: 'Andate ad annunciare ai miei fratelli',
   },
   {
@@ -1533,6 +1359,7 @@ const PILGRIMAGE_SONGS: PilgrimageSong[] = [
     audioSrc: 'https://wyd2027way.com/canto/4/file/10?download=true',
     textPdfSrc: 'https://wyd2027way.com/canto/4/file/11?download=true',
     textImageSrc: 'https://wyd2027way.com/canto/4/file/12?download=true',
+    pronunciationLocalSrc: '/canti/pronuncia/voglio-andare-a-gerusalemme.pdf',
     officialMaterialTitle: 'Voglio andare a Gerusalemme',
   },
   {
@@ -1543,6 +1370,7 @@ const PILGRIMAGE_SONGS: PilgrimageSong[] = [
     audioSrc: 'https://wyd2027way.com/canto/5/file/13?download=true',
     textPdfSrc: 'https://wyd2027way.com/canto/5/file/14?download=true',
     textImageSrc: 'https://wyd2027way.com/canto/5/file/15?download=true',
+    pronunciationLocalSrc: '/canti/pronuncia/una-gran-senal.pdf',
     officialMaterialTitle: 'Una gran senal',
   },
   {
@@ -1553,6 +1381,7 @@ const PILGRIMAGE_SONGS: PilgrimageSong[] = [
     audioSrc: 'https://wyd2027way.com/canto/6/file/16?download=true',
     textPdfSrc: 'https://wyd2027way.com/canto/6/file/17?download=true',
     textImageSrc: 'https://wyd2027way.com/canto/6/file/18?download=true',
+    pronunciationLocalSrc: '/canti/pronuncia/che-belle-sono-le-tue-tende.pdf',
     officialMaterialTitle: 'Che belle sono le tue tende',
   },
   {
@@ -1563,6 +1392,7 @@ const PILGRIMAGE_SONGS: PilgrimageSong[] = [
     audioSrc: 'https://wyd2027way.com/canto/7/file/19?download=true',
     textPdfSrc: 'https://wyd2027way.com/canto/7/file/20?download=true',
     textImageSrc: 'https://wyd2027way.com/canto/7/file/21?download=true',
+    pronunciationLocalSrc: '/canti/pronuncia/tu-sei-piu-bello.pdf',
     officialMaterialTitle: 'Tu sei il più bello',
   },
   {
@@ -1573,6 +1403,7 @@ const PILGRIMAGE_SONGS: PilgrimageSong[] = [
     audioSrc: 'https://wyd2027way.com/canto/8/file/22?download=true',
     textPdfSrc: 'https://wyd2027way.com/canto/8/file/23?download=true',
     textImageSrc: 'https://wyd2027way.com/canto/8/file/24?download=true',
+    pronunciationLocalSrc: '/canti/pronuncia/grazie-a-jahwe.pdf',
     officialMaterialTitle: 'Grazie a Jahwe',
   },
   {
@@ -1583,6 +1414,7 @@ const PILGRIMAGE_SONGS: PilgrimageSong[] = [
     audioSrc: 'https://wyd2027way.com/canto/9/file/25?download=true',
     textPdfSrc: 'https://wyd2027way.com/canto/9/file/26?download=true',
     textImageSrc: 'https://wyd2027way.com/canto/9/file/27?download=true',
+    pronunciationLocalSrc: '/canti/pronuncia/io-vengo-a-riunire.pdf',
     officialMaterialTitle: 'Io vengo a riunir',
   },
   {
@@ -1593,7 +1425,159 @@ const PILGRIMAGE_SONGS: PilgrimageSong[] = [
     audioSrc: 'https://wyd2027way.com/canto/10/file/28?download=true',
     textPdfSrc: 'https://wyd2027way.com/canto/10/file/29?download=true',
     textImageSrc: 'https://wyd2027way.com/canto/10/file/30?download=true',
+    pronunciationLocalSrc: '/canti/pronuncia/risuscito.pdf',
     officialMaterialTitle: 'Risuscitò',
+  },
+  {
+    id: 11,
+    title: "Santo – Roma 1977",
+    subtitle: "",
+    duration: "2:05",
+    audioSrc: "https://wyd2027way.com/canto/11/file/31?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/11/file/32?download=true",
+    officialMaterialTitle: "Santo – Roma 1977",
+  },
+  {
+    id: 12,
+    title: "Quanto sono amabili le tue dimore",
+    subtitle: "Sal 84",
+    duration: "2:54",
+    audioSrc: "https://wyd2027way.com/canto/12/file/33?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/12/file/34?download=true",
+    officialMaterialTitle: "Quanto sono amabili le tue dimore",
+  },
+  {
+    id: 13,
+    title: "Gridate con gioia",
+    subtitle: "Is 12",
+    duration: "3:36",
+    audioSrc: "https://wyd2027way.com/canto/13/file/35?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/13/file/36?download=true",
+    officialMaterialTitle: "Gridate con gioia",
+  },
+  {
+    id: 14,
+    title: "Dajenu",
+    subtitle: "2 pagine",
+    duration: "8:58",
+    audioSrc: "https://wyd2027way.com/canto/14/file/37?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/14/file/38?download=true",
+    extraTextImageSrc: "https://wyd2027way.com/canto/14/file/39?download=true",
+    officialMaterialTitle: "Dajenu",
+  },
+  {
+    id: 15,
+    title: "Maria, casa di benedizione",
+    subtitle: "",
+    duration: "2:48",
+    audioSrc: "https://wyd2027way.com/canto/15/file/40?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/15/file/41?download=true",
+    officialMaterialTitle: "Maria, casa di benedizione",
+  },
+  {
+    id: 16,
+    title: "Benedetta sei tu, Maria",
+    subtitle: "Lc 1,42-45",
+    duration: "3:02",
+    audioSrc: "https://wyd2027way.com/canto/16/file/42?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/16/file/43?download=true",
+    officialMaterialTitle: "Benedetta sei tu, Maria",
+  },
+  {
+    id: 17,
+    title: "Alzo gli occhi verso i monti",
+    subtitle: "Sal 121",
+    duration: "4:33",
+    audioSrc: "https://wyd2027way.com/canto/17/file/44?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/17/file/45?download=true",
+    officialMaterialTitle: "Alzo gli occhi verso i monti",
+  },
+  {
+    id: 18,
+    title: "Giorno di riposo",
+    subtitle: "Gv 8,51.56",
+    duration: "1:25",
+    audioSrc: "https://wyd2027way.com/canto/18/file/46?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/18/file/47?download=true",
+    officialMaterialTitle: "Giorno di riposo",
+  },
+  {
+    id: 19,
+    title: "Evenu shalom alejem",
+    subtitle: "",
+    duration: "2:02",
+    audioSrc: "https://wyd2027way.com/canto/19/file/48?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/19/file/49?download=true",
+    officialMaterialTitle: "Evenu shalom alejem",
+  },
+  {
+    id: 20,
+    title: "Gerusalemme ricostruita",
+    subtitle: "Tb 13,11-18",
+    duration: "4:59",
+    audioSrc: "https://wyd2027way.com/canto/20/file/50?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/20/file/51?download=true",
+    officialMaterialTitle: "Gerusalemme ricostruita",
+  },
+  {
+    id: 21,
+    title: "Zaccheo",
+    subtitle: "",
+    duration: "4:47",
+    audioSrc: "https://wyd2027way.com/canto/21/file/52?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/21/file/53?download=true",
+    officialMaterialTitle: "Zaccheo",
+  },
+  {
+    id: 22,
+    title: "Chi è colei",
+    subtitle: "Ct 8,5-7",
+    duration: "2:20",
+    audioSrc: "https://wyd2027way.com/canto/22/file/54?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/22/file/55?download=true",
+    officialMaterialTitle: "Chi è colei",
+  },
+  {
+    id: 23,
+    title: "Guardate come è bello, gustate quanto è soave",
+    subtitle: "Sal 133",
+    duration: "4:20",
+    audioSrc: "https://wyd2027way.com/canto/23/file/56?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/23/file/57?download=true",
+    officialMaterialTitle: "Guardate come è bello, gustate quanto è soave",
+  },
+  {
+    id: 24,
+    title: "Lodate Iddio",
+    subtitle: "Sal 150",
+    duration: "2:52",
+    audioSrc: "https://wyd2027way.com/canto/24/file/58?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/24/file/59?download=true",
+    officialMaterialTitle: "Lodate Iddio",
+  },
+  {
+    id: 25,
+    title: "Lodate il Signore tutti i popoli della terra",
+    subtitle: "Sal 117",
+    duration: "2:23",
+    audioSrc: "https://wyd2027way.com/canto/25/file/60?download=true",
+    textPdfSrc: '',
+    textImageSrc: "https://wyd2027way.com/canto/25/file/61?download=true",
+    officialMaterialTitle: "Lodate il Signore tutti i popoli della terra",
   },
 ];
 
@@ -1667,7 +1651,7 @@ const RESERVED_AREA_READING_STEPS = [
   },
   {
     title: '3. Documenti',
-    text: 'I documenti richiesti sono necessari e vanno caricati nella sezione dedicata. Se al momento non li hai disponibili, puoi aggiungerli successivamente: non fermarti per questo e completa comunque l’iscrizione al pellegrinaggio.',
+    text: 'I documenti richiesti vanno inseriti nella sezione Documenti. Se non hai ancora il passaporto in regola, indica subito la tua situazione e le date eventualmente fissate. I dati definitivi del passaporto valido devono essere inseriti entro il 15 aprile 2027, senza eccezioni. Non attendere il rilascio del documento per comunicare lo stato.',
   },
   {
     title: '4. Bonifico: prima la distinta, poi il pagamento',
@@ -1728,17 +1712,17 @@ const KOREA_PAYMENT_STEPS = [
 ] as const;
 
 function App() {
-  const [currentPage, setCurrentPage] = useState<SitePage>(() => getSitePageFromPath());
+  const [route, setRoute] = useState(() => ({ ...getSiteRoute(), smooth: false }));
+  const currentPage = route.page;
   const [isReservedGuideOpen, setIsReservedGuideOpen] = useState(false);
   const [isReservedReadingOpen, setIsReservedReadingOpen] = useState(false);
   const [reservedReadingStep, setReservedReadingStep] = useState(0);
   const [isBankDetailsOpen, setIsBankDetailsOpen] = useState(false);
   const [bankDetailsPurpose, setBankDetailsPurpose] = useState<'quote' | 'donazione'>('quote');
-  const [isDonationInfoOpen, setIsDonationInfoOpen] = useState(false);
-  const [isPaymentInstructionsOpen, setIsPaymentInstructionsOpen] = useState(false);
-  const [isPaymentNoticeOpen, setIsPaymentNoticeOpen] = useState(false);
   const [openVideoId, setOpenVideoId] = useState<number | null>(1);
   const [expandedSongKey, setExpandedSongKey] = useState<string | null>(null);
+  const [songSearch, setSongSearch] = useState('');
+  const [audioErrorKey, setAudioErrorKey] = useState<string | null>(null);
   const [songViewer, setSongViewer] = useState<{ type: 'video' | 'sheet'; title: string; src: string } | null>(null);
   const [officialSongMaterials, setOfficialSongMaterials] = useState<Record<string, OfficialSongMaterial>>({});
   const [officialSongMaterialsLoading, setOfficialSongMaterialsLoading] = useState(false);
@@ -1750,27 +1734,40 @@ function App() {
   const sheetPanLastRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    const syncRoute = () => setCurrentPage(getSitePageFromPath());
+    const syncRoute = (event: Event) => {
+      const next = getSiteRoute();
+      // Elimina un'ancora estranea alla pagina, ad esempio /#donazioni.
+      if (window.location.hash && !next.sectionId) {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      }
+      const smooth = event.type === 'site-route-change' && (event as CustomEvent).detail?.smooth !== false;
+      setRoute({ ...next, smooth });
+    };
+    window.addEventListener('hashchange', syncRoute);
     window.addEventListener('popstate', syncRoute);
-    window.addEventListener('site-route-change', syncRoute as EventListener);
+    window.addEventListener('site-route-change', syncRoute);
+    if (window.location.hash && !getSiteRoute().sectionId) {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
     return () => {
       window.removeEventListener('popstate', syncRoute);
-      window.removeEventListener('site-route-change', syncRoute as EventListener);
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('site-route-change', syncRoute);
     };
   }, []);
 
-  useEffect(() => {
-    const hash = window.location.hash.replace('#', '');
-    if (!hash) {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      const target = document.getElementById(hash);
-      if (target) window.scrollTo({ top: Math.max(0, target.offsetTop - 92), behavior: 'auto' });
-    }, 80);
-    return () => window.clearTimeout(timer);
-  }, [currentPage]);
+  useLayoutEffect(() => {
+    const { sectionId, page, smooth } = route;
+    const target = sectionId && sectionId !== 'home'
+      ? document.getElementById(sectionId === 'prima-accesso' ? 'donazioni' : sectionId)
+      : null;
+    const top = target && target.getClientRects().length
+      ? Math.max(0, target.getBoundingClientRect().top + window.scrollY - 92)
+      : 0;
+    // La Home senza ancora deve iniziare sempre dal titolo, senza ripristinare lo scroll precedente.
+    const animate = smooth && !(page === 'home' && top === 0) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top, behavior: animate ? 'smooth' : 'instant' });
+  }, [route]);
 
   const startReservedAreaReading = () => {
     navigateToSection('area-riservata');
@@ -1823,12 +1820,6 @@ function App() {
       document.body.style.overflow = previousOverflow;
     };
   }, [tutorialViewer]);
-
-  useEffect(() => {
-    const openPaymentInstructions = () => setIsPaymentInstructionsOpen(true);
-    window.addEventListener('payment-instructions:open', openPaymentInstructions);
-    return () => window.removeEventListener('payment-instructions:open', openPaymentInstructions);
-  }, []);
 
   useEffect(() => {
     if (currentPage !== 'canti' || Object.keys(officialSongMaterials).length > 0) return;
@@ -1965,10 +1956,9 @@ function App() {
             </p>
           </div>
         </div>
-        <div className="hero-scroll-cue" aria-hidden="true">
-          <span>Scopri</span>
-          <ChevronDown className="h-5 w-5" />
-        </div>
+        <button type="button" className="hero-scroll-cue v122-scroll-cue" onClick={()=>document.getElementById('giorni-alla-partenza')?.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}>
+          <span>Scorri per scoprire tutte le sezioni</span><ChevronDown className="h-6 w-6" aria-hidden="true" />
+        </button>
       </section>
 
       <section id="giorni-alla-partenza" data-page="home" className="page-section content-section section-countdown py-20 bg-black">
@@ -1999,11 +1989,13 @@ function App() {
           <div className="home-hub-grid">
             {([
               ['Pellegrinaggio Korea 2027', 'Iscrizione del gruppo, GMG e incontro vocazionale', 'gmg-2027-iscrizione', null],
-              ['Passaporti e visti', 'Documenti, validità e indicazioni per l’ingresso in Corea', 'passaporti', null],
+              ['Passaporti e visti', 'Aggiorna subito lo stato del passaporto. Dati entro il 15 aprile 2027.', 'passaporti', 'updated'],
               ['Area Riservata', 'Profilo, iscrizione, documenti e versamenti personali', 'area-riservata', null],
               ['Installa la web app', 'Icona sul cellulare, tutorial e notifiche push', 'installa-app', null],
               ['Canti 2027', 'Audio, testi, accordi e video karaoke', 'canti-in-coreano', 'new'],
-              ['Rate', 'Versamenti, scadenze, importi e rateizzo del pellegrinaggio', 'donazioni', 'updated'],
+              ['Rate e calendario', 'Importi, scadenze e calendario del pellegrinaggio', 'rate-pellegrinaggio', 'updated'],
+              ['Posti e lista d’attesa', 'Disponibilità dei posti e richiesta di inserimento in lista d’attesa', 'posti-lista-attesa', 'new'],
+              ['Versamenti e donazioni', 'Guida ai bonifici, dati bancari e indicazioni per la Svizzera', 'donazioni', null],
             ] as Array<[string, string, string, StatusBadgeType | null]>).map(([title, description, target, badge], index) => (
               <button
                 key={target}
@@ -2216,7 +2208,7 @@ function App() {
               </h2>
               <div className="mt-4 h-1 w-32 bg-amber-500 mx-auto" />
               <p className="mt-5 text-base md:text-lg leading-relaxed text-white/85">
-                Leggi con attenzione queste indicazioni prima di completare i dati nell&apos;Area Riservata.
+                Aggiornamento importante: indica subito la situazione del tuo passaporto nell&apos;Area Riservata, anche se non lo hai ancora ricevuto.
               </p>
             </div>
 
@@ -2262,25 +2254,32 @@ function App() {
 
               <article className="passport-alert-card rounded-3xl border-2 border-red-400/70 bg-white px-5 py-6 shadow-2xl sm:px-7 sm:py-8">
                 <h3 className="text-xl sm:text-2xl font-extrabold leading-snug text-slate-950">
-                  🛂 IMPORTANTE – Inserimento dati del passaporto
+                  🛂 AGGIORNAMENTO – Situazione del passaporto
                 </h3>
                 <div className="mt-5 space-y-4 text-[15px] sm:text-base leading-relaxed text-slate-800">
-                  <p>
-                    Per una corretta organizzazione del pellegrinaggio <strong>Korea 2027</strong>, invitiamo tutti i partecipanti a inserire quanto prima i dati del proprio passaporto nell&apos;<strong>Area Riservata</strong>.
-                  </p>
-                  <p className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 font-extrabold text-slate-950">
-                    Prima vengono inseriti i dati, meglio sarà possibile organizzare e gestire le prenotazioni dei voli e le pratiche di viaggio.
-                  </p>
-                  <p>
-                    Si raccomanda pertanto di provvedere il prima possibile e <strong>comunque non oltre il 30 aprile 2027</strong>.
-                  </p>
-                  <p>
-                    Chi deve richiedere o rinnovare il passaporto è invitato ad attivarsi tempestivamente, considerando i tempi necessari per il rilascio.
-                  </p>
-                  <p className="font-bold text-slate-950">
-                    La collaborazione di tutti è fondamentale per evitare ritardi o difficoltà nell&apos;organizzazione del viaggio.
-                  </p>
+                  <div className="rounded-2xl border-2 border-red-500 bg-red-50 px-4 py-4 text-red-950">
+                    <p className="text-sm font-extrabold uppercase tracking-wide text-red-800">Scadenza inderogabile</p>
+                    <p className="mt-1 text-2xl font-extrabold sm:text-3xl">15 aprile 2027</p>
+                    <p className="mt-2 font-semibold">Entro questa data devono essere inseriti tutti i dati del passaporto in regola per il viaggio.</p>
+                  </div>
+                  <p><strong>Oltre il 50% dei partecipanti non ha ancora inserito alcuna informazione sulla situazione del proprio passaporto.</strong> Il sistema verifica periodicamente le informazioni disponibili nella sezione Documenti, ma per molti partecipanti non risulta ancora alcuna indicazione.</p>
+                  <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-4 text-slate-950">
+                    <p className="font-extrabold">Cosa devi fare adesso</p>
+                    <p className="mt-1 text-sm font-bold text-amber-900">Area Riservata → Profilo personale → Documenti</p>
+                    <ul className="mt-3 list-disc space-y-2 pl-5">
+                      <li><strong>Hai già un passaporto in regola?</strong> Inserisci o verifica tutti i dati richiesti.</li>
+                      <li><strong>Devi richiederlo o rinnovarlo?</strong> Indica subito la situazione, anche se non hai ancora fissato un appuntamento.</li>
+                      <li><strong>Hai prenotato un appuntamento?</strong> Indica la data fissata, se già disponibile.</li>
+                      <li><strong>Hai già presentato la domanda?</strong> Indica lo stato della pratica e la data di ritiro, se comunicata.</li>
+                    </ul>
+                    <p className="mt-3 font-semibold">Aggiorna le informazioni ogni volta che la situazione cambia. Non aspettare di avere il passaporto in mano.</p>
+                  </div>
+                  <p>L’organizzazione deve avere fin da ora un quadro completo della situazione di tutti i partecipanti, per individuare per tempo eventuali difficoltà e non arrivare al 15 aprile scoprendo che qualcuno deve ancora richiedere il passaporto.</p>
+                  <p className="font-bold text-slate-950">Indicare lo stato adesso non sostituisce la consegna dei dati definitivi entro il 15 aprile 2027.</p>
                 </div>
+                <a href={SITE_CONFIG.reservedAreaUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-center text-sm font-extrabold text-white sm:text-base">
+                  <ExternalLink size={19} aria-hidden="true" /> Accedi e aggiorna i Documenti
+                </a>
                 <button
                   type="button"
                   onClick={continueAfterPassportReading}
@@ -2938,7 +2937,7 @@ function App() {
             </div>
             <div className="w-32 h-1 bg-amber-600 mx-auto"></div>
             <p className="mx-auto mt-6 max-w-3xl text-lg text-gray-700 leading-relaxed">
-              Raccolta unificata dei canti per il pellegrinaggio: audio, testi con accordi, pronuncia coreana e video karaoke. Apri un canto per visualizzare i materiali disponibili direttamente nella pagina.
+              Raccolta dei canti per il pellegrinaggio: ascolta gli audio, consulta i testi con accordi in coreano e i materiali di pronuncia e karaoke disponibili.
             </p>
           </div>
 
@@ -2954,14 +2953,22 @@ function App() {
                 </p>
               </div>
 
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-700 sm:max-w-md">
+                  <Search size={20} className="shrink-0" />
+                  <input type="search" value={songSearch} onChange={(event) => { setSongSearch(event.target.value); setExpandedSongKey(null); }} placeholder="Cerca un canto…" aria-label="Cerca nella raccolta canti" className="min-w-0 flex-1 bg-transparent outline-none" />
+                </label>
+                <span className="text-sm font-semibold text-slate-600">{PILGRIMAGE_SONGS.filter((song) => normalizeSongTitle(`${song.title} ${song.subtitle}`).includes(normalizeSongTitle(songSearch))).length} di {PILGRIMAGE_SONGS.length} canti</span>
+              </div>
               <div className="space-y-3">
-                {PILGRIMAGE_SONGS.map((song) => {
+                {PILGRIMAGE_SONGS.filter((song) => normalizeSongTitle(`${song.title} ${song.subtitle}`).includes(normalizeSongTitle(songSearch))).map((song) => {
                   const songKey = `raccolta-${song.id}`;
                   const expanded = expandedSongKey === songKey;
                   const officialMaterial = officialSongMaterials[normalizeSongTitle(song.officialMaterialTitle)];
-                  const audioSrc = officialMaterial?.audio || song.audioSrc;
-                  const textPdfSrc = officialMaterial?.textPdf || song.textPdfSrc;
-                  const pronunciationPdfSrc = officialMaterial?.pronunciationPdf;
+                  const audioSrc = song.audioSrc;
+                  const textPdfSrc = song.textPdfSrc;
+                  const pronunciationPdfSrc = song.pronunciationLocalSrc || officialMaterial?.pronunciationPdf;
+                  const sheets = [song.textImageSrc, ...(song.extraTextImageSrc ? [song.extraTextImageSrc] : [])];
                   return (
                     <article
                       key={songKey}
@@ -2994,16 +3001,23 @@ function App() {
                       {expanded ? (
                         <div className="border-t border-slate-200 px-4 pb-5 pt-4 sm:px-5">
                           <audio
+                            id={`pilgrimage-audio-${song.id}`}
                             src={audioSrc}
                             controls
                             preload="none"
+                            onError={() => setAudioErrorKey(songKey)}
+                            onPlaying={() => setAudioErrorKey(null)}
                             className="h-12 w-full"
                             aria-label={`Audio ${song.title}`}
                           >
                             Il browser non supporta il lettore audio.
                           </audio>
 
+                          {audioErrorKey === songKey && <p role="status" className="mt-2 text-sm text-slate-600">Audio non riproducibile al momento. Usa il collegamento al file originale.</p>}
                           <div className="mt-4 flex flex-wrap gap-2">
+                            <button type="button" onClick={() => { const player = document.getElementById(`pilgrimage-audio-${song.id}`) as HTMLAudioElement | null; if (player) { player.pause(); player.currentTime = 0; } }} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100"><span aria-hidden="true">■</span> Stop</button>
+                            <a href={audioSrc} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-bold text-blue-800 hover:bg-blue-100">Scarica audio <ExternalLink size={14} /></a>
+                            {textPdfSrc && <a href={textPdfSrc} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100"><FileText size={16} /> Scarica PDF</a>}
                             <button
                               type="button"
                               onClick={() => pronunciationPdfSrc && setTutorialViewer({ type: 'pdf', title: `Pronuncia coreana – ${song.title}`, src: pronunciationPdfSrc })}
@@ -3014,13 +3028,18 @@ function App() {
                             </button>
                           </div>
 
-                          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-3">
-                            <img
-                              src={song.textImageSrc}
-                              alt={`Testo e accordi del canto ${song.title}`}
-                              loading="lazy"
-                              className="mx-auto block h-auto w-full rounded-lg bg-white object-contain"
-                            />
+                          <div className="mt-4 space-y-3">
+                            {sheets.map((sheet, page) => (
+                              <div key={sheet} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-3">
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-sm font-semibold text-slate-700">
+                                  <span>Testo e accordi{ sheets.length > 1 ? ` · Pagina ${page + 1} di ${sheets.length}` : ''}</span>
+                                  <a href={sheet} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline">Scarica spartito <ExternalLink size={13} className="inline" /></a>
+                                </div>
+                                <button type="button" onClick={() => { setSheetZoom(1); sheetPointersRef.current.clear(); sheetPinchStartRef.current = null; sheetPanLastRef.current = null; setSongViewer({ type: 'sheet', title: `${song.title}${sheets.length > 1 ? ` – pagina ${page + 1}` : ''}`, src: sheet }); }} className="block w-full cursor-zoom-in" aria-label={`Ingrandisci spartito ${song.title}, pagina ${page + 1}`}>
+                                  <img src={sheet} alt={`Testo e accordi del canto ${song.title}, pagina ${page + 1}`} loading="lazy" className="mx-auto block h-auto w-full rounded-lg bg-white object-contain" />
+                                </button>
+                              </div>
+                            ))}
                           </div>
                         </div>
                       ) : null}
@@ -3370,272 +3389,40 @@ function App() {
         </div>
       ) : null}
 
-      <section id="donazioni" data-page="versamenti" className="page-section content-section section-donations py-20 bg-black">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-10">
-            <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <h2 className="text-4xl md:text-5xl font-serif font-bold tracking-wider text-white">
-                VERSAMENTI E DONAZIONI
-              </h2>
-              <StatusBadge type="updated" />
-            </div>
-            <div className="w-32 h-1 bg-amber-600 mx-auto mt-4"></div>
+      {currentPage === 'versamenti' && (
+      <section id="donazioni" data-page="versamenti" className="page-section v122-login-guide">
+        <div id="prima-accesso" className="v123-anchor" aria-hidden="true"/>
+        <div className="v122-guide-inner">
+          <p className="v122-eyebrow">Korea 2027 · Versamenti e donazioni</p>
+          <h2>Prima la distinta, poi il bonifico</h2>
+          <p className="v122-intro">Leggi tutte le indicazioni prima di accedere: sono indispensabili per attribuire correttamente quote, rate e ricevute.</p>
+          <div className="v122-guide-alert"><AlertCircle size={27}/><div><strong>Il Codice Bonifico è obbligatorio per quote e rate.</strong><p>Nome e cognome non bastano. Senza codice e distinta si fanno soltanto donazioni libere.</p></div></div>
+          <div className="v122-guide-actions"><button onClick={()=>{setBankDetailsPurpose('quote');setIsBankDetailsOpen(true);}}><Landmark size={19}/> Vedi dati bancari per le quote</button><button onClick={()=>document.getElementById('bonifici-svizzera')?.scrollIntoView({behavior: 'smooth',block: 'center'})}><Landmark size={19}/> Indicazioni per chi paga dalla Svizzera</button></div>
+          <h3>1 · Qual è la tua situazione?</h3>
+          <div className="v122-scenarios">
+            <article><UserRound/><h4>Pago per me</h4><div className="v122-flow">1 distinta → 1 codice → 1 bonifico → 1 ricevuta</div><p>Il partecipante ordinario paga solo la propria quota. Non usare il tuo codice per quote altrui.</p></article>
+            <article><UsersRound/><h4>Siamo in due</h4><div className="v122-flow">2 distinte → 2 codici → 1 bonifico → 2 caricamenti</div><p>Massimo due partecipanti (fratelli, amici, fidanzati). Ciascuno crea e salva la propria distinta; uno paga la somma con entrambi i codici separati da uno spazio. Ciascuno carica la stessa ricevuta dal proprio profilo. La modalità è già attiva e riconosce automaticamente entrambi i codici.</p></article>
+            <article><HeartHandshake/><h4>Pago per più persone</h4><div className="v122-flow">1 distinta multipla → 1 codice → 1 bonifico</div><p>Solo profili abilitati: genitore, accompagnatore, responsabile o coniuge autorizzato per l'altro coniuge. Prima di salvare seleziona ogni persona collegata e assegna il suo importo.</p></article>
           </div>
-
-          <div className="mx-auto mb-6 grid max-w-5xl items-stretch gap-4 md:grid-cols-2">
-            {/* Quote in primo piano: i due riquadri hanno sempre la stessa altezza. */}
-            <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border-2 border-amber-300/85 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 px-5 py-6 text-white shadow-[0_16px_42px_rgba(245,158,11,0.16)] sm:px-7">
-              <span className="absolute inset-x-0 top-0 h-1 bg-amber-300" aria-hidden="true" />
-              <div className="flex items-center gap-3.5">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-300 text-slate-950">
-                  <KeyRound className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-xl font-extrabold leading-tight text-white sm:text-2xl">Quote di partecipazione e rate</h3>
-                  <p className="mt-1 text-sm font-extrabold text-amber-200">Codice Bonifico obbligatorio</p>
-                </div>
-              </div>
-              <p className="mt-5 text-sm leading-relaxed text-white/90 sm:text-base">
-                <strong className="text-white">Prima la distinta, poi il bonifico.</strong> Il codice è indispensabile per quote e rate. <span className="font-semibold text-amber-200">Senza codice si possono effettuare solo donazioni libere.</span>
-              </p>
-              <div className="mt-auto pt-5">
-                <button
-                  type="button"
-                  onClick={() => setIsPaymentInstructionsOpen(true)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-300 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-200 active:scale-[0.99] sm:w-auto"
-                >
-                  <FileText className="h-5 w-5" aria-hidden="true" />
-                  Come effettuare un versamento
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </article>
-
-            {/* Riepilogo compatto: il dettaglio delle donazioni è chiuso per impostazione iniziale. */}
-            <article className="relative flex h-full flex-col rounded-2xl border border-emerald-400/35 bg-slate-900/70 px-5 py-6 text-white shadow-xl sm:px-7">
-              <div className="flex items-center gap-3.5">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-emerald-300/35 bg-emerald-400/10 text-emerald-200">
-                  <HeartHandshake className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-xl font-extrabold leading-tight text-white sm:text-2xl">Donazioni libere al Comitato</h3>
-                  <p className="mt-1 text-sm font-semibold text-emerald-200">Senza Codice Bonifico</p>
-                </div>
-              </div>
-              <p className="mt-5 text-sm leading-relaxed text-white/80 sm:text-base">
-                Un contributo libero per <strong className="font-semibold text-white">sostenere chi ha difficoltà economiche</strong> a partecipare ai pellegrinaggi.
-              </p>
-              <div className="mt-auto pt-5">
-                <button
-                  type="button"
-                  onClick={() => setIsDonationInfoOpen((wasOpen) => !wasOpen)}
-                  aria-expanded={isDonationInfoOpen}
-                  aria-controls="informazioni-donazioni-libere"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/45 bg-emerald-400/10 px-4 py-3 text-sm font-bold text-emerald-100 transition hover:border-emerald-200 hover:bg-emerald-400/20 active:scale-[0.99] sm:w-auto"
-                >
-                  {isDonationInfoOpen ? 'Chiudi informazioni' : 'Scopri come donare'}
-                  <ChevronDown className={`h-5 w-5 transition-transform duration-200 ${isDonationInfoOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                </button>
-              </div>
-            </article>
-
-            {isDonationInfoOpen ? (
-              <div id="informazioni-donazioni-libere" className="rounded-2xl border border-emerald-300/35 bg-emerald-950/70 px-5 py-5 text-white shadow-xl sm:px-7 md:col-span-2">
-                <div className="flex items-center gap-3">
-                  <HeartHandshake className="h-6 w-6 shrink-0 text-emerald-200" aria-hidden="true" />
-                  <h4 className="text-lg font-extrabold text-white">Come fare una donazione libera</h4>
-                </div>
-                <div className="mt-4 grid gap-4 md:grid-cols-2">
-                  <p className="text-sm leading-relaxed text-white/90 sm:text-base">
-                    Solo per una <strong>donazione libera</strong> puoi fare un bonifico <strong>senza Codice Bonifico e senza distinta</strong>. La donazione contribuisce a sostenere chi ne ha bisogno, senza indicare chi riceverà l&apos;aiuto. <strong>Non utilizzare questa modalità per quote o rate.</strong>
-                  </p>
-                  <div className="rounded-xl border border-emerald-300/25 bg-black/25 px-4 py-3 text-sm leading-relaxed sm:text-base">
-                    <p className="text-emerald-200">Causale da scrivere:</p>
-                    <p className="mt-1 font-mono font-extrabold tracking-wide text-white">DONAZIONE LIBERA</p>
-                    <p className="mt-2 text-xs text-white/75 sm:text-sm">Per il pagamento della quota di uno specifico partecipante resta necessaria la procedura ordinaria con codice e distinta.</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => { setBankDetailsPurpose('donazione'); setIsBankDetailsOpen(true); }}
-                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-200 px-4 py-3 text-sm font-extrabold text-emerald-950 transition hover:bg-emerald-100 active:scale-[0.99] sm:w-auto"
-                >
-                  <Landmark className="h-5 w-5" aria-hidden="true" />
-                  Dati bancari per una donazione
-                </button>
-              </div>
-            ) : null}
+          <h3>2 · Segui tutti e cinque i passaggi</h3>
+          <ol className="v122-guide-steps">{KOREA_PAYMENT_STEPS.map(({number,Icon,title,short,detail})=><li key={number}><span>{number}</span><Icon size={24}/><div><h4>{title}</h4><p>{short}</p><details><summary>Dettagli del passaggio</summary><p>{detail}</p></details></div></li>)}</ol>
+          <div className="v122-guide-grid">
+            <article><KeyRound/><h4>Causale corretta</h4><p>Solo un esempio: non usare questo codice per pagare.</p><code>GMG2027-PHX7ZD3G ROSSI MARIO</code><p>Usa il codice esatto generato dal tuo profilo; in caso di due distinte, entrambi i codici nella stessa causale.</p></article>
+            <article className="v122-red"><UploadCloud/><h4>Ricevuta ufficiale</h4><p>Bonifici e versamenti → Ho già effettuato bonifico → Con codice. Seleziona la distinta, indica la data e carica il documento bancario (preferibilmente PDF).</p><strong>NO email · NO WhatsApp · NO screenshot</strong></article>
+            <article className="v122-red"><CalendarDays/><h4>Prima rata e scadenze</h4><p>Chi non ha versato la prima rata non ha il posto garantito. È una condizione non negoziabile. Le rate scadute e non saldate restano dovute. La quota totale non è ancora definita.</p><button onClick={()=>navigateToSection('rate-pellegrinaggio')}>Consulta le rate →</button></article>
+            <article id="bonifici-svizzera"><Landmark/><h4>Bonifici dalla Svizzera</h4><dl><div><dt>Commissioni per operazione</dt><dd>8,50 €</dd></div><div><dt>Se conversione CHF/EUR</dt><dd>+ 5,00 €</dd></div><div><dt>Totale se conversione</dt><dd>13,50 €</dd></div></dl><p>Verifica i costi con la banca: l’importo netto accreditato deve essere esattamente la quota richiesta. Stessa procedura con codice, distinta e ricevuta anche dalla Svizzera. Per problemi tecnici o contanti contatta l’organizzazione.</p></article>
+            <article className="v122-green"><HeartHandshake/><h4>Donazioni libere al Comitato</h4><p>Per sostenere chi ha difficoltà economiche, senza indicare il beneficiario: nessuna distinta né codice, causale DONAZIONE LIBERA. Per quote di persone specifiche usa la procedura ordinaria.</p><button onClick={()=>{setBankDetailsPurpose('donazione');setIsBankDetailsOpen(true);}}>Dati bancari donazione →</button></article>
+            <article><FileCheck2/><h4>Perché questa procedura?</h4><p>Come per la GMG internazionale, il codice identifica a chi appartiene il pagamento e le quote, collega distinta, ricevuta e accredito e permette la riconciliazione automatica o la segnalazione delle anomalie. La compilazione di codice, distinta, quote e ricevuta spetta a chi paga. Il codice attribuisce il versamento anche quando paga un genitore o un’altra persona e permette di ripartire gli importi tra i partecipanti e le rispettive rate. Un codice assente o un solo codice personale per due quote non consente la corretta ripartizione. L’amministrazione ha già molte altre attività da seguire: la vostra collaborazione evita verifiche manuali ed è molto gradita.</p></article>
           </div>
-
-          <div className="mx-auto max-w-5xl rounded-3xl border border-white/15 bg-white/10 p-4 text-white shadow-2xl backdrop-blur-sm sm:p-7 md:p-9">
-            {/* L'obbligo del codice vale per le quote; le donazioni libere sono escluse. */}
-            <div className="flex items-start gap-3 rounded-2xl border-2 border-amber-300 bg-amber-100 px-4 py-4 text-amber-950 shadow-lg sm:items-center sm:px-5">
-              <AlertCircle className="mt-0.5 h-8 w-8 shrink-0 text-red-800 sm:mt-0" aria-hidden="true" />
-              <div>
-                <h3 className="text-lg font-extrabold leading-snug text-red-900 sm:text-2xl">
-                  Per le quote, non fare più bonifici senza codice.
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed sm:text-base">
-                  <strong>Salva prima la distinta, poi fai il bonifico con il codice esatto nella causale.</strong> I bonifici senza codice sono previsti <strong>soltanto per le donazioni libere</strong>. Nome e cognome da soli non consentono l&apos;associazione automatica.
-                </p>
-              </div>
-            </div>
-
-            <p className="mt-5 text-base leading-relaxed text-white/90 sm:text-lg">
-              Per pagare quote e rate, <strong className="text-white">ogni utente deve creare e salvare la distinta prima del bonifico</strong>, indicando partecipanti e importi consentiti dal proprio profilo. Korea 2027 è selezionato automaticamente. <strong className="text-white">Le sole donazioni libere si fanno senza codice.</strong>
-            </p>
-
-            <div className="mt-5 grid gap-3 md:grid-cols-2" aria-label="Versamenti singoli e versamenti multipli">
-              <article className="rounded-2xl border border-sky-300/45 bg-sky-950/55 p-4 sm:p-5">
-                <h3 className="text-lg font-extrabold text-white sm:text-xl">Pago per me</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/90 sm:text-base">Con un normale profilo <strong>partecipante</strong> genera la distinta per <strong>la tua quota</strong> e poi fai il relativo bonifico. <strong>Non usare il tuo solo codice per versare anche la quota di un altro:</strong> per due partecipanti devono esistere due distinte e due codici distinti.</p>
-                <p className="mt-2 text-sm font-semibold text-sky-100 sm:text-base">Se siete in due, potete già preparare due distinte personali e fare un unico bonifico, scrivendo entrambi i codici nella causale.</p>
-              </article>
-              <article className="rounded-2xl border border-amber-300/45 bg-amber-300/10 p-4 sm:p-5">
-                <h3 className="text-lg font-extrabold text-white sm:text-xl">Unica distinta per più persone</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/90 sm:text-base">Puoi creare <strong>una sola distinta con più quote</strong> e fare un bonifico unico <strong>solo con un profilo abilitato</strong>: genitore, accompagnatore, responsabile o coniuge partecipante per l&apos;altro coniuge, nei limiti dei collegamenti e dei permessi disponibili.</p>
-                <p className="mt-2 text-sm font-semibold text-amber-100 sm:text-base">Prima di pagare, seleziona ogni persona e assegna a ciascuna il suo importo nella distinta. Salva la distinta completa. Questa modalità è diversa dalle due distinte personali con due codici.</p>
-              </article>
-            </div>
-
-            <article className="mt-3 rounded-2xl border-2 border-cyan-300/70 bg-cyan-950/65 p-4 text-white sm:p-6" aria-label="Bonifico unico con due codici personali">
-              <h3 className="text-lg font-extrabold text-white sm:text-xl">Siamo in due: fratelli, amici o fidanzati</h3>
-              <p className="mt-2 text-sm leading-relaxed text-white/95 sm:text-base">Anche senza un profilo che gestisca altre persone, <strong>due partecipanti al massimo</strong> possono preparare ciascuno <strong>la propria distinta e il proprio codice</strong>. Una sola persona può poi effettuare <strong>un bonifico pari alla somma delle due quote</strong>, inserendo <strong>entrambi i codici</strong> nella causale. Non basta indicare il codice di chi effettua il bonifico.</p>
-              <div className="mt-3 rounded-xl border border-cyan-200/45 bg-black/25 px-3 py-3 text-sm leading-relaxed sm:text-base">
-                <p className="font-extrabold text-cyan-100">Ordine dei passaggi</p>
-                <ol className="mt-2 list-decimal space-y-2 pl-5">
-                  <li><strong>Ogni partecipante</strong>, dal proprio profilo utente, crea e salva la propria distinta con il codice bonifico e l’importo desiderato.</li>
-                  <li><strong>Uno dei due partecipanti</strong> effettua un unico bonifico per la somma delle due quote, inserendo <strong>entrambi i codici bonifico nella causale</strong>.</li>
-                  <li><strong>Dopo il bonifico, ciascun partecipante</strong> torna nel proprio profilo, recupera la propria distinta e carica la <strong>stessa ricevuta bancaria</strong> del bonifico unico. Il sistema la associa alla distinta personale e riconosce automaticamente i due codici.</li>
-                </ol>
-                <p className="mt-2 text-xs font-semibold text-amber-200 sm:text-sm">La procedura con due codici è già attiva: il sistema può riconoscere entrambe le distinte e associare le quote, purché i due codici siano riportati correttamente nella causale.</p>
-              </div>
-            </article>
-
-            <div className="mt-5 rounded-2xl border border-white/20 bg-slate-950/55 p-4 sm:p-6">
-              <h3 className="text-xl font-extrabold text-amber-200 sm:text-2xl">Quote e rate: la procedura corretta in 5 passi</h3>
-              <p className="mt-1 text-sm text-white/75 sm:text-base">Una distinta multipla richiede un profilo autorizzato. In alternativa, due partecipanti possono già utilizzare due distinte e due codici nello stesso bonifico. Le distinte vanno sempre salvate prima di pagare.</p>
-              <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Cinque passi per effettuare un bonifico corretto">
-                {KOREA_PAYMENT_STEPS.map(({ number, Icon, title, short }) => (
-                  <li key={number} className="relative rounded-2xl border border-white/20 bg-white px-3 pb-4 pt-5 text-slate-950 shadow-md">
-                    <span className="absolute -top-3 left-3 inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-400 text-sm font-black text-black shadow" aria-label={`Passo ${number}`}>{number}</span>
-                    <Icon className="mb-3 h-8 w-8 text-amber-700" aria-hidden="true" />
-                    <p className="text-sm font-extrabold leading-snug sm:text-base">{title}</p>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-700 sm:text-sm">{short}</p>
-                  </li>
-                ))}
-              </ol>
-
-              <div className="mt-5 grid gap-4 md:grid-cols-2">
-                <div className="rounded-2xl border border-amber-300/75 bg-black/35 px-4 py-5 text-center">
-                  <p className="text-xs font-bold uppercase tracking-wide text-amber-200 sm:text-sm">Esempio di Codice Bonifico</p>
-                  <p className="mt-1 text-xs font-semibold text-white/80">Solo un esempio: non usare questo codice per pagare.</p>
-                  <p className="mt-3 break-all font-mono text-xl font-extrabold tracking-wide text-white sm:text-2xl">GMG2027-PHX7ZD3G</p>
-                  <div className="mt-4 border-t border-white/20 pt-3">
-                    <p className="text-xs text-white/75">Esempio di causale corretta:</p>
-                    <p className="mt-1 break-words font-mono text-sm font-bold text-white sm:text-base">GMG2027-PHX7ZD3G ROSSI MARIO</p>
-                    <p className="mt-2 text-xs text-amber-100">Per un pagamento normale inserisci il codice esatto della distinta. Per due distinte personali inserisci entrambi i codici nella stessa causale.</p>
-                  </div>
-                </div>
-                <div className="rounded-2xl border border-amber-200/30 bg-amber-100/10 px-4 py-5">
-                  <h4 className="text-lg font-extrabold text-amber-200 sm:text-xl">Perché il codice è obbligatorio per le quote?</h4>
-                  <ul className="mt-3 space-y-3 text-sm leading-relaxed sm:text-base">
-                    {[
-                      'Identifica a chi appartiene il pagamento, anche se paga un genitore o un’altra persona.',
-                      'Indica come ripartire l’importo fra i partecipanti e le rispettive rate.',
-                      'Permette di collegare codice, distinta, ricevuta e accredito dell’estratto conto.',
-                      'Quando l’amministrazione importa l’estratto conto, il codice bancario permette di confrontarlo con distinta, quote e ricevuta, segnalando anomalie.',
-                      'Evita all’amministrazione verifiche e ripartizioni manuali che spettano a chi prepara il versamento.',
-                    ].map((reason) => (
-                      <li key={reason} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
-                        <span>{reason}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-4 border-t border-amber-200/20 pt-3 text-sm leading-relaxed text-white/90 sm:text-base"><strong className="text-amber-200">Il principio è lo stesso della procedura della GMG internazionale.</strong> Il grosso del lavoro di compilazione deve essere svolto da chi paga: codice, distinta, quote e ricevuta. L&apos;amministrazione ha già molte altre attività; leggere e rispettare questi passaggi è un aiuto concreto e molto gradito.</p>
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-start gap-3 rounded-2xl border border-red-200/80 bg-white px-4 py-4 text-red-900 sm:items-center">
-                <AlertCircle className="mt-0.5 h-7 w-7 shrink-0 sm:mt-0" aria-hidden="true" />
-                <div>
-                  <p className="font-extrabold sm:text-lg">Non inviare la ricevuta via email o WhatsApp.</p>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-800 sm:text-base">Apri <strong>“Bonifici e versamenti” → “Ho già effettuato bonifico” → “Con codice”</strong>: seleziona la distinta già creata, indica la data e carica la <strong>ricevuta bancaria ufficiale (preferibilmente PDF), non uno screenshot dello smartphone o della conferma dell&apos;operazione</strong></p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-col items-center gap-3">
-                <a
-                  href={SITE_CONFIG.reservedAreaUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-amber-400 px-5 py-4 text-center text-base font-extrabold text-black shadow-lg shadow-amber-400/10 transition-colors hover:bg-amber-300 sm:w-auto sm:min-w-[410px]"
-                >
-                  <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  Vai all&apos;Area Riservata e genera il codice
-                  <ArrowRight className="hidden h-5 w-5 shrink-0 sm:block" aria-hidden="true" />
-                </a>
-                <div className="grid w-full gap-3 sm:max-w-[620px] sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => { setBankDetailsPurpose('quote'); setIsBankDetailsOpen(true); }}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white px-4 py-3 font-bold text-slate-950 transition-colors hover:bg-gray-100"
-                  >
-                    <Landmark className="h-5 w-5" aria-hidden="true" />
-                    Vedi dati bancari per le quote
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPaymentInstructionsOpen(true)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 font-extrabold text-black transition-colors hover:bg-amber-400"
-                  >
-                    <FileText className="h-5 w-5" aria-hidden="true" />
-                    Apri guida completa
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-6 rounded-2xl border-2 border-red-300/75 bg-red-500/10 px-4 py-4 text-left sm:px-5">
-              <h3 className="font-extrabold text-red-200">PRIMA RATA — CONDIZIONE NECESSARIA PER CONFERMARE IL POSTO</h3>
-              <p className="mt-2 font-semibold leading-relaxed text-white/95">
-                Chi non ha versato la prima rata non ha il posto garantito. La prima rata è necessaria per confermare il posto ed è una condizione non negoziabile.
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-white/85">
-                Le rate già scadute, se non ancora saldate, restano dovute. Consulta <strong className="text-white">Rate → Rateizzo</strong> per importi e scadenze aggiornati.
-              </p>
-              <p className="mt-2 text-sm font-bold text-amber-100">La quota totale di partecipazione non è ancora definita.</p>
-            </div>
-
-            <div className="mt-6 overflow-hidden rounded-2xl border border-amber-400/40 bg-amber-100/10 text-sm leading-relaxed text-white/90 sm:text-base">
-              <button
-                type="button"
-                onClick={() => setIsPaymentNoticeOpen((prev) => !prev)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-amber-100/10 sm:px-5"
-                aria-expanded={isPaymentNoticeOpen}
-                aria-controls="payment-important-notice"
-              >
-                <span className="font-bold text-amber-200">Importante per i bonifici dalla Svizzera</span>
-                <ChevronDown className={`h-5 w-5 shrink-0 transition-transform duration-300 ${isPaymentNoticeOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-              </button>
-              <div
-                id="payment-important-notice"
-                className={`overflow-hidden transition-all duration-300 ease-in-out ${isPaymentNoticeOpen ? 'max-h-[850px] opacity-100' : 'max-h-0 opacity-0'}`}
-              >
-                <div className="space-y-3 border-t border-amber-400/25 px-4 py-4 sm:px-5">
-                  <p>Per i bonifici dalla Svizzera aggiungere 8,50 € di commissioni per ogni operazione.</p>
-                  <p>Se il pagamento parte da un conto in franchi svizzeri (CHF) e l&apos;importo viene convertito in euro, considerare anche 5,00 € per il cambio valuta: in questo caso la cifra complessiva da aggiungere è quindi di <strong>13,50 €</strong> (8,50 € + 5,00 €).</p>
-                  <p>Verificare comunque con la propria banca, prima di eseguire il bonifico, eventuali commissioni o costi aggiuntivi applicati.</p>
-                  <p className="font-semibold text-amber-100">È importante che l&apos;importo netto effettivamente accreditato sul conto del Comitato corrisponda esattamente alla quota richiesta.</p>
-                  <p>Anche dalla Svizzera, per le quote salva prima la distinta con il codice (Korea 2027 viene selezionato automaticamente). Una sola distinta con più quote richiede un profilo abilitato; due profili partecipante possono invece usare già due codici in un bonifico unico. Dopo il bonifico, in “Ho già effettuato bonifico” → “Con codice”, scegli la distinta, indica la data e carica la ricevuta bancaria ufficiale, non uno screenshot. Senza codice sono possibili solo le donazioni libere.</p>
-                  <p>Per problemi tecnici con il bonifico o per richiedere informazioni sulla consegna delle quote in contanti, contattare l&apos;organizzazione.</p>
-                </div>
-              </div>
-            </div>
+          <div className="v127-passport-reminder">
+            <AlertCircle size={23} aria-hidden="true" />
+            <div><strong>Passaporto: aggiorna subito lo stato nei Documenti.</strong><p>Dati definitivi entro il 15 aprile 2027. Nessuna eccezione.</p></div>
+            <button type="button" onClick={()=>navigateToSection('passaporti')}>Leggi l’aggiornamento <ChevronRight size={17} aria-hidden="true" /></button>
           </div>
+          <a className="v122-login-button" href={SITE_CONFIG.reservedAreaUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={20}/> HO LETTO — ACCEDI ALL’AREA RISERVATA <ArrowRight size={20}/></a>
         </div>
       </section>
+      )}
 
       {isReservedReadingOpen ? (
         <div className="reserved-modal-layer fixed inset-0 flex items-center justify-center overflow-hidden px-2 py-2 sm:px-4">
@@ -3746,119 +3533,19 @@ function App() {
         </div>
       ) : null}
 
-      {isPaymentInstructionsOpen ? (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center px-2 py-2 sm:px-4 sm:py-6">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
-            onClick={() => setIsPaymentInstructionsOpen(false)}
-            aria-label="Chiudi procedura codice bonifico"
-          />
-          <div className="relative z-10 flex h-[calc(100dvh-1rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white text-black shadow-2xl sm:h-auto sm:max-h-[88vh]">
-            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3.5 sm:px-5 sm:py-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 sm:text-xs">JMJ Seoul 2027</p>
-                <h3 className="text-lg font-serif font-bold sm:text-2xl">Procedura codice bonifico</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsPaymentInstructionsOpen(false)}
-                className="rounded-full border border-gray-300 p-2 text-gray-700 hover:bg-gray-100"
-                aria-label="Chiudi"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-5">
-              <div className="rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-4 text-amber-950">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="mt-1 h-6 w-6 shrink-0 text-red-800" aria-hidden="true" />
-                  <div>
-                    <p className="text-base font-extrabold text-red-900 sm:text-lg">Non fare bonifici per le quote senza il Codice Bonifico.</p>
-                    <p className="mt-1 text-sm leading-relaxed sm:text-base">Per quote e rate non fare bonifici senza codice: <strong>sono previsti soltanto per le donazioni libere</strong>. Nome e cognome non bastano: salva prima la distinta con le quote consentite dal tuo profilo e riporta il codice esatto nella causale.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 sm:p-4">
-                  <p className="font-extrabold text-sky-950">Partecipante: pago per me</p>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-800">Il partecipante ordinario prepara la distinta per la propria quota. Un codice generato per una persona non associa automaticamente i pagamenti degli altri.</p>
-                </div>
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 sm:p-4">
-                  <p className="font-extrabold text-amber-950">Profilo abilitato: una distinta con più quote</p>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-800">Genitore, accompagnatore, responsabile o coniuge partecipante: nei limiti dei permessi e delle persone collegate, associa ogni quota <strong>prima</strong> di salvare la distinta.</p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-cyan-300 bg-cyan-50 p-3 text-sm leading-relaxed text-slate-900 sm:p-4 sm:text-base">
-                <p className="font-extrabold text-cyan-950">Due partecipanti, due distinte, un unico bonifico</p>
-                <p className="mt-1">Fratelli, amici o fidanzati: ciascuno prepara e salva la propria distinta e ottiene il proprio codice. Uno solo effettua il bonifico per la somma delle due quote, riportando <strong>entrambi i codici nella causale</strong>. Dopo il bonifico, ciascuno accede al proprio profilo e carica la stessa ricevuta bancaria, che viene associata alla propria distinta.</p>
-                <p className="mt-2 font-bold text-amber-900">Questa modalità è già attiva: i due codici consentono l’associazione automatica delle quote alle rispettive distinte.</p>
-              </div>
-
-              <h4 className="text-lg font-extrabold text-slate-950 sm:text-xl">Come si fa: tutti i 5 passaggi</h4>
-              <ol className="space-y-3">
-                {KOREA_PAYMENT_STEPS.map(({ number, Icon, title, detail }) => (
-                  <li key={number} className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:p-4">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 font-extrabold text-black" aria-hidden="true">{number}</span>
-                    <div className="min-w-0">
-                      <h5 className="flex items-center gap-2 font-extrabold text-slate-950"><Icon className="h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />{title}</h5>
-                      <p className="mt-1 text-sm leading-relaxed text-slate-800 sm:text-base">{detail}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-
-              <div className="rounded-xl border border-slate-300 bg-slate-950 p-4 text-center text-white">
-                <p className="text-xs font-extrabold uppercase tracking-wide text-amber-300">Codice di esempio — non utilizzarlo per pagare</p>
-                <p className="mt-2 break-all font-mono text-lg font-extrabold sm:text-xl">GMG2027-PHX7ZD3G</p>
-                <p className="mt-2 text-sm text-white/90">Esempio di causale: <strong className="font-mono">GMG2027-PHX7ZD3G ROSSI MARIO</strong></p>
-                <p className="mt-1 text-xs text-white/70">Esempio di pagamento singolo. Se si usano due distinte personali per un solo bonifico, nella causale devono comparire entrambi i codici. Le donazioni libere sono escluse.</p>
-              </div>
-
-              <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 sm:text-base">
-                <h4 className="font-extrabold">Perché è necessario?</h4>
-                <p className="mt-2">È basata sullo <strong>stesso principio della GMG internazionale</strong>: chi paga prepara la distinta e carica la ricevuta bancaria ufficiale. Quando l&apos;amministrazione importa l&apos;estratto conto, il codice nella causale consente il riscontro automatico con le quote o la segnalazione di anomalie.</p>
-                <p className="mt-2"><strong>Un bonifico senza codice o con un solo codice personale usato per due quote non permette la corretta ripartizione.</strong> Nel caso di due distinte personali, entrambi i codici devono essere presenti nella causale, poiché la funzione è già attiva. Ciò evita verifiche manuali.</p>
-                <p className="mt-2 font-semibold">La compilazione della distinta e il caricamento della ricevuta spettano a ciascun partecipante dal proprio profilo; chi effettua il bonifico unico per due persone deve indicare entrambi i codici nella causale. L&apos;amministrazione ha già molti altri aspetti del pellegrinaggio da seguire: la vostra collaborazione è necessaria e molto gradita.</p>
-              </div>
-
-              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-relaxed text-red-950 sm:text-base">
-                <p><strong>Ricevuta: non inviarla via email o WhatsApp.</strong> In <strong>“Bonifici e versamenti” → “Ho già effettuato bonifico” → “Con codice”</strong> ritrovi la distinta salvata. Selezionala, indica la data e <strong>carica la ricevuta bancaria ufficiale, preferibilmente in PDF. Non caricare screenshot dell&apos;app o della schermata di conferma.</strong></p>
-              </div>
-
-              <a
-                href={SITE_CONFIG.reservedAreaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3.5 text-center text-sm font-extrabold text-black transition hover:bg-amber-300 sm:text-base"
-              >
-                <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
-                Vai all&apos;Area Riservata e genera il tuo codice
-              </a>
-
-              <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950 sm:text-base">
-                <p><strong>Bonifici dalla Svizzera:</strong> aggiungere 8,50 € di commissioni per ogni operazione. Se il pagamento parte da un conto in franchi svizzeri (CHF) e viene convertito in euro, considerare anche 5,00 € per il cambio valuta: in questo caso la cifra complessiva da aggiungere è <strong>13,50 €</strong> (8,50 € + 5,00 €). Verificare con la propria banca eventuali costi ulteriori. L&apos;importo netto accreditato sul conto del Comitato deve corrispondere alla quota richiesta.</p>
-                <p><strong>Contanti:</strong> per problemi tecnici con il bonifico o informazioni sulla consegna di quote in contanti, contattare l&apos;organizzazione.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      <KoreaRatesSection />
+      {currentPage === 'versamenti' && <KoreaRatesSection />}
+      {currentPage === 'posti' && <SeoulAvailabilitySection />}
 
       <footer className="site-footer bg-gray-900 text-white py-12">
         <div className="container mx-auto px-4">
           <div className="flex flex-wrap justify-center gap-6 mb-8">
-            <a href="#home" className="hover:text-amber-500 transition-colors">Home Page</a>
-            <a href="#wyd-seul" className="hover:text-amber-500 transition-colors">WYD Seoul 2027</a>
-            <a href="#gmg-2027-iscrizione" className="hover:text-amber-500 transition-colors">Iscrizione pellegrinaggio vocazionale</a>
-            <a href="#installa-app" className="hover:text-amber-500 transition-colors">App sul cellulare</a>
-            <a href="#donazioni" className="hover:text-amber-500 transition-colors">Versamenti</a>
-            <a href="#rate-pellegrinaggio" className="hover:text-amber-500 transition-colors">Rateizzo</a>
+            <a href="/" onClick={e=>{e.preventDefault();navigateToSection('home');}} className="hover:text-amber-500 transition-colors">Home Page</a>
+            <a href="/pellegrinaggio#wyd-seul" onClick={e=>{e.preventDefault();navigateToSection('wyd-seul');}} className="hover:text-amber-500 transition-colors">WYD Seoul 2027</a>
+            <a href="/pellegrinaggio#gmg-2027-iscrizione" onClick={e=>{e.preventDefault();navigateToSection('gmg-2027-iscrizione');}} className="hover:text-amber-500 transition-colors">Iscrizione pellegrinaggio vocazionale</a>
+            <a href="/app#installa-app" onClick={e=>{e.preventDefault();navigateToSection('installa-app');}} className="hover:text-amber-500 transition-colors">App sul cellulare</a>
+            <a href="/versamenti#donazioni" onClick={e=>{e.preventDefault();navigateToSection('donazioni');}} className="hover:text-amber-500 transition-colors">Versamenti e donazioni</a>
+            <a href="/posti#posti-lista-attesa" onClick={e=>{e.preventDefault();navigateToSection('posti-lista-attesa');}} className="hover:text-amber-500 transition-colors">Posti e lista d’attesa</a>
+            <a href="/versamenti#rate-pellegrinaggio" onClick={e=>{e.preventDefault();navigateToSection('rate-pellegrinaggio');}} className="hover:text-amber-500 transition-colors">Rate e calendario</a>
           </div>
 
           <div className="text-center text-sm text-gray-400 space-y-2">
@@ -3867,7 +3554,7 @@ function App() {
           </div>
         </div>
       </footer>
-      {currentPage === 'home' ? <SeoulAvailabilityFloating page={currentPage} /> : null}
+      {currentPage === 'home' && <SiteNews />}
       <FloatingAssistance />
       <VisitCounterBadge />
     </div>

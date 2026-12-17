@@ -6,7 +6,8 @@ export type SitePage =
   | 'app'
   | 'video'
   | 'canti'
-  | 'versamenti';
+  | 'versamenti'
+  | 'posti';
 
 export const PAGE_PATHS: Record<SitePage, string> = {
   home: '/',
@@ -17,6 +18,7 @@ export const PAGE_PATHS: Record<SitePage, string> = {
   video: '/video',
   canti: '/canti',
   versamenti: '/versamenti',
+  posti: '/posti',
 };
 
 export const SECTION_PAGE: Record<string, SitePage> = {
@@ -37,6 +39,9 @@ export const SECTION_PAGE: Record<string, SitePage> = {
   'sezione-video': 'video',
   'canti-in-coreano': 'canti',
   donazioni: 'versamenti',
+  'prima-accesso': 'versamenti',
+  'home-sezioni': 'home',
+  'posti-lista-attesa': 'posti',
 };
 
 export const PAGE_META: Record<Exclude<SitePage, 'home'>, { eyebrow: string; title: string; intro: string }> = {
@@ -70,6 +75,11 @@ export const PAGE_META: Record<Exclude<SitePage, 'home'>, { eyebrow: string; tit
     title: 'Canti del pellegrinaggio',
     intro: 'Audio, testi, accordi e video karaoke raccolti in un’unica pagina ordinata e facile da consultare.',
   },
+  posti: {
+    eyebrow: 'Korea 2027 · Piemonte e Svizzera',
+    title: 'Posti e lista d’attesa',
+    intro: 'Consulta la disponibilità e le modalità per richiedere l’inserimento in lista d’attesa.',
+  },
   versamenti: {
     eyebrow: 'Quote e scadenze',
     title: 'Rate',
@@ -83,21 +93,21 @@ export function getSitePageFromPath(pathname = window.location.pathname): SitePa
   return entry?.[0] ?? 'home';
 }
 
+// Accetta solo ancore appartenenti alla pagina indicata dal percorso.
+// La radice del sito non deve mai mostrare sezioni di altre pagine.
+export function getSiteRoute() {
+  const page = getSitePageFromPath();
+  const hash = window.location.hash.slice(1);
+  const sectionId = SECTION_PAGE[hash] === page ? hash : '';
+  return { page, sectionId };
+}
+
 export function navigateToSection(sectionId: string, options?: { replace?: boolean; smooth?: boolean }) {
   const page = SECTION_PAGE[sectionId] ?? 'home';
   const path = PAGE_PATHS[page];
   const url = sectionId === 'home' ? path : `${path}#${sectionId}`;
   if (options?.replace) window.history.replaceState({}, '', url);
   else window.history.pushState({}, '', url);
-  window.dispatchEvent(new CustomEvent('site-route-change', { detail: { page, sectionId } }));
-
-  window.setTimeout(() => {
-    const target = document.getElementById(sectionId);
-    if (!target) {
-      window.scrollTo({ top: 0, behavior: options?.smooth === false ? 'auto' : 'smooth' });
-      return;
-    }
-    const top = Math.max(0, target.offsetTop - 92);
-    window.scrollTo({ top, behavior: options?.smooth === false ? 'auto' : 'smooth' });
-  }, 70);
+  // Un solo gestore dello scorrimento (App), dopo il render della pagina.
+  window.dispatchEvent(new CustomEvent('site-route-change', { detail: { page, sectionId, smooth: options?.smooth } }));
 }
