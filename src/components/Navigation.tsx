@@ -64,6 +64,7 @@ const Navigation = () => {
           { id: 'canti-in-coreano', label: 'Canti pellegrinaggio 2027', badge: 'new' },
         ],
       },
+      { id: 'vocazionale', label: 'Vocazionale', type: 'dropdown', items: [{ id: 'centro-vocazionale', label: 'Centro Vocazionale Femminile', badge: 'new' }] },
       {
         id: 'rate',
         label: 'Rate',
@@ -203,7 +204,7 @@ const Navigation = () => {
   const isGroupActive = (groupId: string) => {
     const group = navGroups.find((g) => g.id === groupId);
     if (!group) return false;
-    return group.items.some((item) => item.id === activeSection || item.children?.some((child) => child.id === activeSection));
+    return (groupId === 'vocazionale' && activeSection === 'centro-vocazionale-admin') || group.items.some((item) => item.id === activeSection || item.children?.some((child) => child.id === activeSection));
   };
 
   const headerIsWhite = getSitePageFromPath() !== 'home' || !isTop || (!!openDropdown && !isMobileViewport) || mobileMenuOpen;
@@ -224,7 +225,7 @@ const Navigation = () => {
 
   const renderNavLabel = (label: string, badge?: StatusBadge) => (
     <span className="nav-label-with-badge min-w-0">
-      <span className="min-w-0 break-words whitespace-normal leading-snug">{label}</span>
+      <span className={label === 'Centro Vocazionale Femminile' ? 'cvf-nav-full-name' : 'min-w-0 break-words whitespace-normal leading-snug'}>{label}</span>
       {renderStatusBadge(badge)}
     </span>
   );

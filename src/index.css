@@ -5692,3 +5692,22 @@ option {
   #rate-pellegrinaggio .v131-rate-amount span {font-size:.8rem;padding-inline:7px;}
   #rate-pellegrinaggio .v131-rate-title {font-size:.92rem;}
 }
+
+/* V136 – the full CVF name fits on one line when space permits. */
+.cvf-nav-full-name { white-space: nowrap; min-width: 0; line-height: 1.3; }
+@media (max-width: 1023px) { .cvf-nav-full-name { font-size: clamp(11px,3.2vw,14px); } }
+@media (max-width: 360px) { .cvf-nav-full-name { white-space: normal; } }
+
+
+/* Footer credit: preserve the plain text styling, including on touch devices. */
+.site-footer .site-footer-credit {
+  display:inline; appearance:none; border:0; border-radius:0;
+  background:transparent; color:inherit; font:inherit; line-height:inherit;
+  letter-spacing:inherit; padding:0; margin:0; text-align:center;
+  text-decoration:none; box-shadow:none; cursor:default; touch-action:manipulation;
+  user-select:none; -webkit-user-select:none;
+}
+.site-footer .site-footer-credit:hover,.site-footer .site-footer-credit:active {
+  background:transparent; color:inherit; text-decoration:none; transform:none;
+}
+.site-footer .site-footer-credit:focus-visible {outline:1px solid currentColor;outline-offset:4px;}
