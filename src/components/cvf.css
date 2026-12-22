@@ -469,3 +469,25 @@ body:has(.cvf-global-spinner[open]){overflow:hidden}
  .cvf-past-entry svg{width:13px;height:13px}
 }
 @media(prefers-reduced-motion:reduce){.cvf-past-toggle svg{transition:none}}
+
+/* V154: footer never floats midway up the viewport while fetching the calendar. */
+.site-page-centro-vocazionale.cvf-page{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+.site-page-centro-vocazionale.cvf-page>.cvf-header{margin:0 auto;width:100%;flex:0 0 auto}
+.site-page-centro-vocazionale.cvf-page>#centro-vocazionale{width:100%;flex:1 0 auto;align-content:start}
+.site-page-centro-vocazionale.cvf-page>.cvf-footer{width:100%;margin-top:auto;flex:0 0 auto}
+.site-page-centro-vocazionale.cvf-page>#centro-vocazionale[data-initial-loading="true"]{min-height:100vh;min-height:100svh}
+
+/* V154 title hierarchy: separate identity header and centered calendar band. */
+.site-page-centro-vocazionale.cvf-page>.cvf-header{padding-bottom:22px}
+.site-page-centro-vocazionale .cvf-header h1{font-size:clamp(1.45rem,3.8vw,2.25rem);line-height:1.17}
+.site-page-centro-vocazionale .cvf-header>div::after{content:"";display:block;width:63px;height:2px;background:#efc777;border-radius:2px;margin:12px auto 0}
+.site-page-centro-vocazionale.cvf-page>#centro-vocazionale{padding-top:8px}
+#centro-vocazionale .cvf-calendar-head{width:100%;max-width:760px;justify-self:center;gap:8px;padding:10px 15px;background:#14243aeb;border:1px solid #33465f;border-top:2px solid #efc777;border-radius:10px;text-align:center;justify-content:center;align-items:center}
+#centro-vocazionale .cvf-calendar-head h2{width:100%;text-align:center;font-size:clamp(1rem,2.5vw,1.25rem);font-weight:650;line-height:1.25;margin:0;text-shadow:none;color:#f8fafc}
+@media(max-width:600px){
+ .site-page-centro-vocazionale.cvf-page>.cvf-header{padding-bottom:19px}
+ .site-page-centro-vocazionale .cvf-header h1{font-size:clamp(1.25rem,5.2vw,1.7rem)}
+ .site-page-centro-vocazionale .cvf-header>div::after{width:48px;margin-top:8px}
+ #centro-vocazionale .cvf-calendar-head{padding:9px 11px}
+ #centro-vocazionale .cvf-calendar-head h2{font-size:1rem}
+}
