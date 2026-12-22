@@ -11,7 +11,7 @@ function passwordReady(){return /^[a-f0-9]{32}:[a-f0-9]{128}$/.test(env().CVF_AD
 function passwordOK(password){if(!passwordReady()||typeof password!=='string'||password.length>256)return false;const [salt,hash]=env().CVF_ADMIN_PASSWORD_HASH.split(':');return eq(scryptSync(password,Buffer.from(salt,'hex'),64).toString('hex'),hash);}
 function passwordTag(){return hmac('password-version:'+env().CVF_ADMIN_PASSWORD_HASH);}
 const PUBLIC=new Set(['public.calendar','public.submit','public.contact','public.poster']);
-const ADMIN_ACTIONS=new Set(['admin.snapshot','admin.save','admin.upload','admin.poster','admin.resend','admin.contact.resend','admin.privacy.save']);
+const ADMIN_ACTIONS=new Set(['admin.snapshot','admin.save','admin.delete','admin.upload','admin.poster','admin.resend','admin.contact.resend','admin.privacy.save']);
 const env=()=>process.env;
 const hmac=(s)=>createHmac('sha256',env().CVF_ADMIN_KEY).update(s).digest('base64url');
 const eq=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&timingSafeEqual(x,y);};

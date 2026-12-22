@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Loader2, X, ZoomIn, ZoomOut, Maximize, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, ZoomIn, ZoomOut, Maximize, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 
 const MIN_ZOOM = 100;
@@ -120,7 +120,7 @@ export default function CVFPosterViewer({url, name, image, onClose}: {
         {image?<img className={'cvf-poster-document'+(!ready?' cvf-poster-loading':'')} src={url} alt={name} draggable={false} style={{width,height}} onLoad={e=>{setNatural({width:e.currentTarget.naturalWidth,height:e.currentTarget.naturalHeight});setReady(true);}} onError={()=>setError(true)} onDoubleClick={()=>setZoom(z=>z===100?200:100)}/>:<canvas ref={canvas} className={'cvf-poster-document'+(!ready?' cvf-poster-loading':'')} aria-label={`${name}, pagina ${pageNumber}`} role="img" style={{width,height}} onDoubleClick={()=>setZoom(z=>z===100?200:100)}/>}
       </div>
     </div>
-    {!ready&&!error&&<div className="cvf-poster-status" role="status"><Loader2 className="cvf-spin" size={22}/> Caricamento locandina…</div>}
+    {!ready&&!error&&<div className="cvf-poster-status" role="status" aria-label="Caricamento locandina"><span className="cvf-spinner-ring" aria-hidden="true"/></div>}
     {error&&<div className="cvf-poster-status" role="alert"><p>Impossibile visualizzare la locandina nel lettore.</p><a href={url} target="_blank" rel="noopener noreferrer">Apri il documento originale</a></div>}
   </dialog>;
 }

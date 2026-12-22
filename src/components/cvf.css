@@ -377,3 +377,20 @@
 .cvf-privacy-document {font-size:.91rem;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
 .cvf-privacy-settings textarea {min-height:110px}
 .cvf-shell .cvf-privacy-settings input[type=checkbox]{width:20px;min-height:20px;flex-shrink:0;accent-color:#efc777}
+
+/* V151: one viewport-centred blocking loader (also above open modal dialogs). */
+.cvf-global-spinner{position:fixed;inset:0;margin:auto!important;padding:0!important;width:76px;height:76px;max-width:none;max-height:none;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible}
+.cvf-global-spinner[open]{display:grid;place-items:center}
+.cvf-global-spinner::backdrop{background:rgba(2,8,23,.68);backdrop-filter:blur(2px)}
+body:has(.cvf-global-spinner[open]){overflow:hidden}
+.cvf-spinner-ring{display:block;width:60px;height:60px;border:5px solid rgba(239,199,119,.25);border-top-color:#efc777;border-right-color:#efc777;border-radius:50%;animation:cvf-rotate .8s linear infinite}
+.cvf-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.cvf-thumb-compact{width:128px;height:168px;display:grid;place-items:center;border:1px solid #465b75;border-radius:8px;padding:5px;overflow:hidden;background:#0b172a;color:#efc777}
+.cvf-thumb-compact img,.cvf-thumb-compact canvas{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;margin:auto;border-radius:3px}
+.cvf-thumb-hidden{visibility:hidden;position:absolute;pointer-events:none}
+.cvf-thumb-placeholder{display:grid;gap:6px;place-items:center;font-size:.73rem;text-align:center}
+.cvf-poster-actions .cvf-button{padding:7px 12px;min-height:36px;font-size:.82rem;flex:0 0 auto}
+.cvf-button.cvf-danger{background:#562629!important;border-color:#a85c65!important;color:#ffe1e3!important}
+.cvf-button.cvf-danger:hover{background:#743139!important}
+.cvf-poster-viewer .cvf-poster-status[role=status]{background:rgba(2,8,23,.68);backdrop-filter:blur(2px);pointer-events:auto}
+@media(prefers-reduced-motion:reduce){.cvf-spinner-ring{animation-duration:1.6s}}
