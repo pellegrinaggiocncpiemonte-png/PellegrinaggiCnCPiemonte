@@ -7,9 +7,7 @@ export type SitePage =
   | 'video'
   | 'canti'
   | 'versamenti'
-  | 'posti'
-  | 'centro-vocazionale'
-  | 'centro-vocazionale-admin';
+  | 'posti';
 
 export const PAGE_PATHS: Record<SitePage, string> = {
   home: '/',
@@ -21,8 +19,6 @@ export const PAGE_PATHS: Record<SitePage, string> = {
   canti: '/canti',
   versamenti: '/versamenti',
   posti: '/posti',
-  'centro-vocazionale': '/centro-vocazionale',
-  'centro-vocazionale-admin': '/centro-vocazionale/admin',
 };
 
 export const SECTION_PAGE: Record<string, SitePage> = {
@@ -46,13 +42,9 @@ export const SECTION_PAGE: Record<string, SitePage> = {
   'prima-accesso': 'versamenti',
   'home-sezioni': 'home',
   'posti-lista-attesa': 'posti',
-  'centro-vocazionale': 'centro-vocazionale',
-  'centro-vocazionale-admin': 'centro-vocazionale-admin',
 };
 
 export const PAGE_META: Record<Exclude<SitePage, 'home'>, { eyebrow: string; title: string; intro: string }> = {
-  'centro-vocazionale': { eyebrow: 'Cammino Neocatecumenale · Piemonte e Svizzera', title: 'Centro Vocazionale Femminile', intro: 'Calendario degli incontri, visite e pellegrinaggi del Centro.' },
-  'centro-vocazionale-admin': { eyebrow: 'Centro Vocazionale Femminile', title: 'Amministrazione', intro: 'Gestione riservata del Centro.' },
   pellegrinaggio: {
     eyebrow: 'Korea 2027 · Piemonte e Svizzera',
     title: 'Pellegrinaggio vocazionale',
@@ -113,8 +105,6 @@ export function getSiteRoute() {
 export function navigateToSection(sectionId: string, options?: { replace?: boolean; smooth?: boolean }) {
   const page = SECTION_PAGE[sectionId] ?? 'home';
   const path = PAGE_PATHS[page];
-  // Il Centro usa una pagina separata: nessun widget Korea o chat nei moduli CVF.
-  if (page === 'centro-vocazionale' || page === 'centro-vocazionale-admin') { window.location.assign(path); return; }
   const url = sectionId === 'home' ? path : `${path}#${sectionId}`;
   if (options?.replace) window.history.replaceState({}, '', url);
   else window.history.pushState({}, '', url);

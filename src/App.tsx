@@ -1,5 +1,4 @@
 import Navigation from './components/Navigation';
-import FooterCredit from './components/FooterCredit';
 import SiteNews from './components/SiteNews';
 import { AlertCircle, ArrowRight, Bell, CalendarDays, UsersRound, CheckCircle2, ChevronDown, ChevronRight, Clock3, ExternalLink, FileCheck2, FileText, HeartHandshake, KeyRound, Landmark, Loader2, Play, Search, Smartphone, UploadCloud, UserRound, X } from 'lucide-react';
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -1999,7 +1998,6 @@ function App() {
               ['Canti 2027', 'Audio, testi, accordi e video karaoke', 'canti-in-coreano', 'new'],
               ['Rate e calendario', 'Importi, scadenze e calendario del pellegrinaggio', 'rate-pellegrinaggio', 'updated'],
               ['Posti e lista d’attesa', 'Disponibilità dei posti e richiesta di inserimento in lista d’attesa', 'posti-lista-attesa', 'new'],
-              ['Centro Vocazionale Femminile', 'Piemonte e Svizzera · Incontri, visite e pellegrinaggi', 'centro-vocazionale', 'new'],
               ['Versamenti e donazioni', 'Guida ai bonifici, dati bancari e indicazioni per la Svizzera', 'donazioni', null],
             ] as Array<[string, string, string, StatusBadgeType | null]>).map(([title, description, target, badge], index) => (
               <button
@@ -3549,14 +3547,13 @@ function App() {
             <a href="/pellegrinaggio#gmg-2027-iscrizione" onClick={e=>{e.preventDefault();navigateToSection('gmg-2027-iscrizione');}} className="hover:text-amber-500 transition-colors">Iscrizione pellegrinaggio vocazionale</a>
             <a href="/app#installa-app" onClick={e=>{e.preventDefault();navigateToSection('installa-app');}} className="hover:text-amber-500 transition-colors">App sul cellulare</a>
             <a href="/versamenti#donazioni" onClick={e=>{e.preventDefault();navigateToSection('donazioni');}} className="hover:text-amber-500 transition-colors">Versamenti e donazioni</a>
-            <a href="/centro-vocazionale" onClick={e=>{e.preventDefault();navigateToSection('centro-vocazionale');}} className="hover:text-amber-500 transition-colors">Centro Vocazionale Femminile</a>
             <a href="/posti#posti-lista-attesa" onClick={e=>{e.preventDefault();navigateToSection('posti-lista-attesa');}} className="hover:text-amber-500 transition-colors">Posti e lista d’attesa</a>
             <a href="/versamenti#rate-pellegrinaggio" onClick={e=>{e.preventDefault();navigateToSection('rate-pellegrinaggio');}} className="hover:text-amber-500 transition-colors">Rate e calendario</a>
           </div>
 
           <div className="text-center text-sm text-gray-400 space-y-2">
             <p>© 2026 Pellegrinaggi CnC Piemonte. Tutti i diritti riservati.</p>
-<FooterCredit />
+<p>Powered by iFabry Studio</p>
           </div>
         </div>
       </footer>

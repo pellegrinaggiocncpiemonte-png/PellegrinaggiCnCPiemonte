@@ -1,20 +1,16 @@
-import { defineConfig, loadEnv } from 'vite';
-import cvfDev from './lib/cvf-dev.mjs';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const counterScriptPath =
   '/macros/s/AKfycbz2py2LldK05Lm9jVmnDfQuKUFViwY_pxfiYnCcVyaseKgejBPyqEtf4mBP3xNqo7Rv/exec';
 
 // https://vitejs.dev/config/
-export default defineConfig(({mode, command}) => {
-  if (command === 'serve') Object.assign(process.env, loadEnv(mode, process.cwd(), 'CVF_'));
-  return {
-  plugins: [react(), ...(command === 'serve' ? [cvfDev()] : [])],
+export default defineConfig({
+  plugins: [react()],
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
   server: {
-    host: '127.0.0.1',
     proxy: {
       '/api/visit-counter': {
         target: 'https://script.google.com',
@@ -35,5 +31,4 @@ export default defineConfig(({mode, command}) => {
       },
     },
   },
-  };
 });
